@@ -147,8 +147,9 @@ slot and never moves it.
 
 **Decided (owner, 2026-12-30).** The window is not written inside Numbers. It is a library of its
 own, in its own repository on the `tin-cat` GitHub account, released as open source as another
-Tin.cat project, and Numbers is its first user. Litmind's admin moves onto it later. Its name is to
-be chosen.
+Tin.cat project, and Numbers is its first user. Litmind's admin moves onto it later. **It is called
+Tabbydock** (owner, 2026-12-30): tabs that dock, and a tabby cat for Tin.cat. The name was free on
+the npm registry that day. Its repository is `tin-cat/tabbydock`, and its licence is MIT.
 
 **Rejected: a ready-made docking library** (Dockview was the candidate). It would cover only the
 dock. What makes the window good is everything around it: a frame per tab, each tab's own history,
@@ -167,7 +168,8 @@ variables, with a skin for Tabler.
 screen offers, where layouts are stored, who may open what, and the texts in the application's
 languages. In Numbers that is Symfony code.
 
-**Because it is public from its first commit**:
+The repository is private until its first release (owner, 2026-12-30), and public from then on,
+**with its whole history**. So it is written as public from its first commit:
 
 - nothing of Litmind or Numbers is in it: no names, no addresses, no texts, no real data in an
   example;
@@ -176,6 +178,10 @@ languages. In Numbers that is Symfony code.
 - it carries **examples that run on their own**, each documented: the smallest possible window; one
   with areas, columns and saved layouts; one with a palette and commands; one showing the server
   side of the contract in a few lines;
+- it carries **a file for AI assistants** (`llms.txt` at its root, shipped inside the package and
+  named in its README): what the library is, where its documentation and examples are, and the
+  rules for writing code with it, so that someone building with an assistant gets the real API and
+  not a guessed one. It is updated in the same change as the documentation it lists;
 - it has releases with version numbers and a changelog, and an application names the version it
   uses;
 - its tests run for anyone who clones it: the layout's unit tests and the browser tests that drive

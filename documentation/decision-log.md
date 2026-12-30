@@ -769,9 +769,9 @@ Full detail in [[interface#A window that works like a desktop application]].
 
 ---
 
-## 57. The window is our own open source library, in its own repository
+## 57. The window is our own open source library, Tabbydock, in its own repository
 
-**Decided (owner, 2026-12-30).** A library on the `tin-cat` GitHub account, open source, with its
+**Decided (owner, 2026-12-30).** A library called Tabbydock, on the `tin-cat` GitHub account, open source, with its
 documentation and runnable examples, written from Litmind's admin shell and generalised. Numbers is
 its first user; Litmind's admin moves onto it afterwards, as its own piece of work.
 

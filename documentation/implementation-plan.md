@@ -80,8 +80,6 @@ Settled on 2026-12-30: the database is MariaDB, Numbers' own, in its own deploym
 
 ### To obtain
 
-- **The window library's repository**, created on the `tin-cat` GitHub account under the name the
-  owner picks, with its licence.
 - **Cloudflare R2**: two buckets, development and production, both created in the `eu` jurisdiction
   (it cannot be changed afterwards), each with its own token limited to that bucket.
 - **An Anthropic API key** for the expense reader. The model it uses keeps what is sent to it for
@@ -141,7 +139,7 @@ In order, each step tested before the next is built on it:
 3. **Issuers and series.** Identity versions, formats, counters, starting points, states. **The
    concurrency test comes here**: many issuances at once, no repeated number and no gap, before
    anything is built on it. See [[issuers-and-series]].
-4. **The window.** First the library, in its own repository: written from Litmind's admin shell and
+4. **The window.** First the library, Tabbydock, in its own repository: written from Litmind's admin shell and
    generalised, with its tests, its documentation and its examples. Then Numbers' side of it: the
    rail's menu, the commands, the stored layouts. Every later screen is built inside it. See
    [[interface#Our own library, in its own repository, open source]].
@@ -320,7 +318,7 @@ In this order where there is one:
 - **Before 30 June 2027**: the retention job has taken over Litmind's batch of that day. See
   [[litmind-integration#Retention]].
 - **The scanner**, if it did not make the cutover.
-- **Litmind's admin onto the window library**, as a piece of work of its own.
+- **Litmind's admin onto Tabbydock**, as a piece of work of its own.
 - **The company.** Its series are created ahead of time; the change itself is one setting in Litmind,
   on the owner's word. See [[issuers-and-series#The day Litmind's invoices become the company's]].
 - **Apple and Google**, when it is known how they invoice.
