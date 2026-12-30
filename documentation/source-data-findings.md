@@ -35,8 +35,8 @@ Peaks are unremarkable. Busiest day in fifteen years is 150 (2016-08-01, clearly
 is 129 (2026-01-13, the repeated-invoices incident below). **The maximum in any single minute across
 the whole history is 11.**
 
-This is what makes the strict single-writer chain constraint free rather than expensive. See
-[[architecture#The chain is a strict single-writer structure]].
+This is what makes issuing one invoice at a time per issuer free rather than expensive. See
+[[architecture#One writer per issuer]].
 
 ## The issuer has had ten identities
 
@@ -49,22 +49,22 @@ One of them is an error. **6,343 invoices between 2024-12-10 and 2026-01-25 carr
 `ES J39898734`**, with the letter before the digits. It was printed on a year of invoices and is not
 correctable; it belongs in the exception list that accompanies the migration.
 
-Going forward, one canonical tax id (`39898734J`) for the records, with the historical display
-value preserved separately.
+Going forward the issuer has one tax id (`39898734J`), and each of the ten is kept as an identity
+version of it, as printed. See [[issuers-and-series#An issuer's identity changes, and invoices remember]].
 
 ## PayPal is live
 
 27,906 invoices carry no Stripe charge id. Most are history from before Stripe, but **459 since
 1 January 2025** have a `payment_id` and no charge: PayPal, at roughly ten percent of current
 invoicing. The design has to treat it as a first-class payment source. See
-[[review-2026-09-06#R3]].
+[[litmind-integration#Requesting an invoice]].
 
 ## Almost no invoice identifies its customer by tax id
 
 **54,964 of 58,807 invoices (93%) have an empty `customer_dni_nif_cif`**, and 53,199 of those go to
-customers resident in Spain. For history it is inert. For issuance it decides whether consumer
-invoices are complete (`F1`) or simplified (`F2`) invoices, which changes the record, the refund
-code and the PDF. See [[review-2026-09-06#R4]].
+customers resident in Spain. For history it is inert. Under Verifactu it decides whether consumer
+invoices are complete (`F1`) or simplified (`F2`) invoices, which changes the record, the correction
+code and the PDF. See [[verifactu#Open for that stage]].
 
 ## Timezone
 
@@ -140,12 +140,12 @@ year-boundary cases; 24 is small enough to enumerate one by one.
 
 106 numbers in the `WEB` series were never used: highest number 56,012 against 55,906 distinct
 numbers. Most likely `Invoice::remove()`, which deletes invoice rows and whose own comment warns
-that it breaks legal numbering. This is why Numbers v2 has no delete verb, see
-[[api-contract#Verbs]].
+that it breaks legal numbering. This is why Numbers v2 has no delete, see
+[[api-contract#What the API offers]].
 
 ### What to do about it
 
-None of this is urgent, because all of it predates the chain and imports as inert history. But it is
+None of this is urgent, because all of it is history and is imported as it was issued. But it is
 about 138 rows that will want a written explanation before an inspection asks for one, and that
 explanation is far easier to reconstruct now than in 2031.
 
@@ -156,13 +156,14 @@ service retrying against an HTTP 500 created multiple invoices for single paymen
 charged only once. 88 invoices had to be annulled with negative counterparts, and it produced the
 129-invoice spike on 2026-01-13.
 
-This is the idempotency requirement in [[api-contract#Idempotency]] arriving eight months early and
-in production. Under Verifactu the same event would have written duplicates into the chain.
+This is the idempotency requirement in [[api-contract#Idempotency]] arriving early and in
+production. Under Verifactu the same event would have written duplicates into the chain.
 
 ## Old Numbers
 
 The production instance is **complete and up to date and holds every invoice for every source**
-(owner, 2026-09-06). It is the migration source of record. The figures below come from the
+(owner, 2026-09-06). It is what says which invoices exist; Litmind supplies the content of its own.
+See [[migration#Two sources, and what each is for]]. The figures below come from the
 2025-08-24 backup committed at `setup/backup.sql`, so they are a snapshot, not the live totals.
 
 From that backup: **54,516 invoice rows**, plus 1,504 expenses, 226 financial balances, 109
@@ -201,7 +202,7 @@ So every invoice Litmind has anonymized still carries its full customer identity
 Two consequences. It is a **live GDPR gap today**, independent of this project. And it is a
 migration hazard: importing old Numbers verbatim would carry that data into the new system and undo
 an erasure that was supposed to have happened. See
-[[migration#Anonymization has to be applied during the migration, not after]].
+[[migration#Anonymisation has to be applied during the migration, not after]].
 
 ## What old Numbers does not have
 
@@ -209,11 +210,11 @@ Fields that exist in Litmind's `invoices` and have no counterpart in old Numbers
 
 | Field | Consequence |
 |---|---|
-| `anullation_invoice_id` | The rectificativa relationship for 2,722 `WEBANULACION` invoices exists only in Litmind. Verifactu needs it as `FacturasRectificadas`. |
+| `anullation_invoice_id` | Which invoice each `WEBANULACION` invoice corrects exists only in Litmind. Numbers stores it from the first release, and Verifactu needs it as `FacturasRectificadas`. |
 | `is_anonimized`, `date_anonimized` | See above. |
 | `number` | Derivable from the code. |
-| `company_*` | Constant for the issuer, not a loss. |
-| `stripeInvoiceId`, `stripePlanId`, `stripeSubscriptionId` | Only `stripeChargeId` crossed. Not needed for the fiscal record. |
+| `company_*` | The issuer as printed on each invoice: ten identities. See above. |
+| `stripeInvoiceId`, `stripePlanId`, `stripeSubscriptionId` | Only `stripeChargeId` crossed. The Stripe invoice id is the key each imported invoice is registered under; plan and subscription are not imported. See [[migration#One invoice per payment, across the cutover]]. |
 
 ## Amount precision
 

@@ -1,308 +1,326 @@
 # Implementation plan
 
-From nothing to Numbers v2 running in production Kubernetes, receiving invoices from production
-Litmind, with everything migrated from old Numbers, by a March 2027 cutover against a 1 July 2027
-deadline. Written 2026-09-06 after the [[review-2026-09-06|review]]; it supersedes the earlier
-[[roadmap]].
+From nothing to Numbers v2 running in production: issuing Litmind's invoices in the owner's name
+exactly as they are issued today, holding everything old Numbers holds, with old Numbers frozen.
+From there the company's invoices are a setting, changed on the owner's word.
 
-Two rules govern the whole plan.
+Written 2026-12-30. Nothing is built yet.
+
+Three rules govern the whole plan.
 
 **Every action on a production system is the owner's hand.** Numbers v2's production database, the
-production Kubernetes cluster, production Litmind, production old Numbers, the AEAT production
-service. The plan produces scripts, runbooks and exact commands; the owner runs them. This is not a
-formality: it is the standing rule for this project, and the cutover runbook is written as a
-checklist for a person, not as automation.
+cluster, production Litmind, old Numbers. The plan produces images, manifests, scripts, runbooks and
+exact commands; the owner runs them. Work in `litmind-web` follows that repository's own rules for
+commits and deploys.
 
-**Nothing reaches the AEAT production service until the cutover step that says so.** Every earlier
-phase, on the development machine and in production alike, talks to the AEAT pre-production
-environment (`prewww2.aeat.es`), which exists for this, requires the real certificate, and has no
-fiscal effect. See [[review-2026-09-06#R1. Shadow mode as designed would issue real invoices]].
+**Numbers issues nothing real before the cutover step that says so.** Until then production Litmind
+issues every invoice itself, as today.
+
+**No compliance module is part of this plan.** The first release issues what Litmind issues now.
+Verifactu is a later stage with its own plan. See [[compliance-modules]] and [[verifactu]].
 
 ## Phases at a glance
 
-| Phase | What | When | Exit criterion |
+| Phase | What | Where | Exit |
 |---|---|---|---|
-| 0 | Decisions and access | Sep 2026 | Gestor answers in hand, certificate obtained, pre-prod access working, cluster and database targets named |
-| 1 | Litmind prerequisites | Sep to Oct 2026 | Issuance is a queued, outboxed, idempotent command; the three known defects are fixed; PayPal is first-class |
-| 2 | **The full system on the development machine** | Oct to Dec 2026 | The owner issues, refunds, exports and logs in, end to end, and sees the records at the AEAT pre-production service |
-| 3 | Migration tooling and rehearsals | Dec 2026 to Jan 2027 | Reconciliation report clean twice on fresh restores |
-| 4 | Production infrastructure | Jan 2027 | Numbers v2 up in production, empty, against pre-prod, restore drill passed |
-| 5 | Production rehearsal | Feb 2027 | Production Litmind traffic flows through Numbers v2 against pre-prod for a full renewal cycle |
-| 6 | **Cutover** | early Mar 2027 | First real chained record accepted by the AEAT production service; reconciliation clean |
-| 7 | Afterwards | Mar to Jun 2027 | Other sources, manual channel, the rest of the back office |
+| 0 | Decisions and access | With the owner | The answers that gate later phases are in hand |
+| 1 | **Numbers v2, the core** | Development machine | An invoice is requested through the API, issued, rendered, stored, refunded and read back |
+| 2 | **Numbers v2, the back office** | Development machine | Expenses, providers, the workbook, statistics, retention, the scanner |
+| 3 | Litmind | Development machine, then production | Litmind requests invoices as rows handled by a worker, and can ask Numbers for everything it shows |
+| 4 | Migration tooling and rehearsals | Development machine | The report is clean twice in a row on fresh backups |
+| 5 | Production infrastructure | Production, the owner's hand | Numbers v2 is up, empty, and a restore drill has passed |
+| 6 | Rehearsal in production | Production | Every real sale of the period has a rehearsal twin that matches |
+| 7 | **Cutover** | Production | The first real invoice from Numbers follows Litmind's last one |
+| 8 | Afterwards | | Removal in Litmind, the company, the other sources, Verifactu |
 
-Phases 0 and 1 overlap. Phase 7 is the buffer: everything in it can slip without touching the
-deadline, and the deadline should never be what the cutover date is measured against.
+Phases 1 and 2 are one build; they are split because Phase 3 can start as soon as Phase 1 has an
+API. Phase 3's first step does not depend on Numbers at all and starts at once.
+
+### An honest calendar
+
+What cannot be compressed: the owner's decisions in Phase 0, the steps only the owner can run in
+Phases 5 to 7, and the rehearsal, which lasts a month by default because a month is what sees every
+monthly renewal date.
+
+| | Earliest |
+|---|---|
+| Build, on the development machine (Phases 1 to 4) | January and February 2027 |
+| Production infrastructure and the start of the rehearsal | March 2027 |
+| Cutover | April 2027 |
+
+That is a sequence to correct as the first weeks show the real pace, not a promise. Nothing here
+races a legal deadline: Verifactu is due before 6 October 2028, and the one dated duty that follows
+the cutover is the retention batch of 30 June 2027 (Phase 8).
+
+**The date the company starts issuing Litmind's invoices cannot be earlier than the cutover.** If
+that date is already fixed, it fixes this plan too, and it is the first thing to say.
 
 ---
 
 ## Phase 0: decisions and access
 
-Nothing here is code. All of it has lead time, and some of it gates later phases.
+Nothing here is code. Each item says what it gates.
 
-**With the gestor, one conversation.** Now the longest list, and the first item is the one that
-changes the most:
+### For the owner
 
-1. **Are consumer invoices `F1` or `F2`?** 93% of invoices have no customer tax id and 53,199 of
-   them go to customers in Spain. If they should be simplified invoices, the record omits the
-   recipient block, the refund code for them becomes `R5`, and the PDF changes. See
-   [[review-2026-09-06#R4]].
-2. The six classification rows in [[tax-determination#The six rows]].
-3. The rectificativa type mapping (expected R1 nearly always, R4 for data fixes).
-4. Whether a delivered duplicate is annulled or rectified.
-5. **Does voluntarily starting VERI\*FACTU submission bind us for the calendar year?** This decides
-   whether rollback exists after cutover at all. See [[review-2026-09-06#R8]].
-6. Whether EU VAT numbers must be validated for reverse charge (row 3).
-7. Whether a zero-value supply needs an invoice.
-8. Whether OSS is a consideration for EU consumers at this volume.
+Settled on 2026-12-30: the database is MariaDB, Numbers' own, in its own deployment
+([[deployment#The database is Numbers' own]]), and files are encrypted with a key of ours
+([[file-storage#Our own key]]).
 
-**Certificate.** Obtain the qualified certificate of the obligado tributario (or confirm the
-existing one is usable for web-service authentication), note its expiry in an operational calendar,
-and store a copy outside any cluster. Without it, nothing can be tested even against pre-prod:
-"si se desea poder probar el SIF, deberá ser con el certificado electrónico cualificado válido"
-(FAQ, section 11).
-
-**AEAT pre-production access.** Confirm the certificate authenticates against `prewww2.aeat.es`
-with a minimal hand-built submission. This is a one-hour spike and it de-risks the whole of
-Phase 2.
-
-**SIF identity.** Decide the values for the system's self-identification in every record: developer
-NIF (the owner's), software name, id, version scheme, installation number. Trivial, but they are
-permanent once used.
-
-**Infrastructure targets.** Name the Kubernetes cluster, where the database will live (outside the
-cluster, with PITR), the S3 bucket for PDFs and backups with versioning and object lock, and the
-Sentry project.
-
-**Read the code lists.** The permitted values for the classification fields, from the AEAT record
-design spreadsheet, into the workbench, so the gestor conversation and the build use the same
-source.
-
----
-
-## Phase 1: Litmind prerequisites
-
-All in Litmind, none dependent on Numbers v2 existing, all harder once a chain depends on them.
-Each ships behind a flag where it changes behaviour, so production Litmind keeps issuing locally
-throughout.
-
-1. **Fix the numbering race** in `invoices::create()`: a locking read, and a unique index on
-   `(series, number)`. See [[source-data-findings#Duplicate codes]].
-2. **Retire `Invoice::remove()`.**
-3. **Model refunds as corrections**: type, method, and a structured reference to the corrected
-   invoice, replacing the untyped negative invoice.
-4. **Make issuance a command.** `IssueInvoice` and `IssueCorrection` commands, written to a
-   **transactional outbox table in the same transaction as the payment record**, relayed to the
-   ServiceBus. The outbox is what closes the silent-loss window documented in the ServiceBus notes.
-   See [[review-2026-09-06#R2]]. In this phase the command handler still calls the local
-   `invoices::create()`; the transport changes, the authority does not.
-5. **PayPal as a first-class source.** The PayPal transaction id as idempotency key, the IPN handler
-   producing the same commands as the Stripe webhook, and the reconciliation job covering both. See
-   [[review-2026-09-06#R3]].
-6. **Require the customer tax id when invoicing data is supplied**, and validate its shape. What
-   "supplied" means for consumers depends on the F1/F2 answer from Phase 0.
-7. **Email attachment by invoice code**, not by local row id, so the pipeline can fetch from
-   Numbers v2 later without a second change. See [[review-2026-09-06#R12]].
-8. **Source identity**: distinct `NUMBERS_SOURCE` values per site, and a per-source credential in
-   `.env`. `NUMBERS_IS_ACTIVE` enabled in development.
-9. **The charge-to-invoice reconciliation job**, running against the local `invoices` table for
-   now, so it exists and is trusted before it has to watch a remote system.
-10. **Audit the other SaaS applications** for the same three defects. Fix as found.
-
-Exit: production Litmind runs on the new code path, still issuing locally, with the outbox and the
-reconciliation job live and quiet.
-
----
-
-## Phase 2: the full system on the development machine
-
-The phase the owner asked for by name, and the one that turns the design into something that can be
-seen. Everything runs on this machine: Litmind's existing development stack, Numbers v2 alongside
-it, and the AEAT pre-production service at the far end.
-
-### What runs where
-
-| Component | On the dev box | Talks to |
+| Decision | Recommendation | Gates |
 |---|---|---|
-| Litmind dev stack | As today (`docker compose`, `*.devel` hosts) | Numbers v2 at `host.docker.internal:8088`, which is already the configured development endpoint |
-| **Numbers v2** | New `docker compose` project: PHP, its own database, a mail catcher | AEAT **pre-production** `prewww2.aeat.es` with the real certificate |
-| Stripe | Test mode, webhooks forwarded to the dev box | |
-| PayPal | Sandbox | |
-| Twilio Verify | The existing development behaviour: every code goes to one fixed phone | |
-| Turnstile | Cloudflare's always-pass test site key | |
-| AEAT | **Pre-production only.** Production endpoint not configured anywhere in this phase | |
+| The web interface's address | Chosen once, before the first passkey. See [[deployment#Addresses]] | Phase 5 |
+| Where the second copy of the files goes | Another provider, under credentials Numbers does not hold | Phase 5 |
+| May Litmind keep each sale's taxable base | Yes: it is what lets revenue be drawn net of VAT. See [[litmind-integration#What Litmind keeps]] | Phase 3 |
+| Fix Litmind's numbering lock and PayPal currency now, ahead of everything | Yes: they protect the months until cutover | Phase 3, step 0 |
+| The six things found in Litmind. See [[litmind-integration#Found in Litmind, for the owner to decide]] | One at a time | Phase 3, each its own |
+| Which other sites invoice, and in whose name: Moon Village, Photolancers, Starring, HDRJPG, AI Studio | | Phase 8 |
+| How long the rehearsal runs | A month | Phase 6 |
+| Whether there is a date by which the company must be issuing | | The whole calendar |
 
-The certificate on the development machine is the owner's real fiscal signing certificate. That is
-acceptable on the owner's own box; it is worth saying out loud, and it should not be committed,
-imaged, or copied anywhere else.
+### To obtain
 
-### Test data
+- **Cloudflare R2**: two buckets, development and production, both created in the `eu` jurisdiction
+  (it cannot be changed afterwards), each with its own token limited to that bucket.
+- **An Anthropic API key** for the expense reader. The model it uses keeps what is sent to it for
+  thirty days. See [[expenses#Reading]].
+- **Turnstile** keys for the web interface's address, and **what sends Numbers' email**.
+- **A Sentry project.**
+- **A backup of old Numbers**, handed over for the development machine. Litmind's invoice tables are
+  already there, in Litmind's development database.
+- **A set of real expense documents** to measure the reader on. See
+  [[expenses#Measured before it is trusted]].
+- **How a machine outside the cluster reaches a service inside it** on the private network, so that
+  Litmind's servers reach the API. See [[deployment#The two doors]].
 
-The Litmind development database is a production snapshot. Test invoices issued from it would carry
-real customer names and tax ids to the AEAT pre-production service. **Use synthetic test customers
-for this phase**, created for the purpose, so that nothing about a real person leaves the machine
-during rehearsal.
+### For Victor
 
-### What is built, in order
+Only the first two gate anything before the company issues its first invoice.
 
-1. **Scaffold** Numbers v2: Symfony (current stable), hexagonal layout, php-cs-fixer with the
-   concatenation override, the money value objects with their tests first.
-2. **The chain**: `BillingRecord`, `InvoiceSeries`, the chain-head lock, the hash, the unique
-   constraint. Tested with concurrent issuance before anything else is built on it.
-3. **Issuance**: the source API with per-source credentials, `issueInvoice` with idempotency, tax
-   determination ported from [[tax-determination]], series allocation, the refusal rules.
-4. **The AEAT adapter**: record serialisation, signing, the **flow-controlled batching sender**
-   honouring `TiempoEsperaEnvio` and the 1,000-record cap, the three response states kept distinct,
-   `alta por rechazo` handling. Against pre-prod from the first test.
-5. **PDF rendering** with the QR, the two-total layout for IRPF invoices, per-source templates.
-6. **Corrections**: `issueCorrection` for the R-types and both methods, annulment, the same
-   idempotency.
-7. **Login, 2FA, permissions**, recovery codes, the break-glass command, Turnstile, the audit log.
-8. **The manual invoice flow.**
-9. **Read API**: `getInvoice`, `listInvoices`, `getPdf`, `getInvoiceByExternalReference`, with
-   retention status in every response.
-10. **The gestor export**, with its synthetic-fixture golden test.
-11. **Retention signal receiver** (recording only; the executor is Phase 7).
-12. **Sentry, metrics, the backlog alert.**
-13. **Litmind wired through**: the Phase 1 command handler switched, on the dev box only, from local
-    `create()` to calling Numbers v2; account pages and the data-package export reading live.
+1. **A company's invoices carry no IRPF withholding.** Confirm, and confirm nothing replaces it. See
+   [[issuers-and-series#Tax rules belong to the issuer too]].
+2. **The company's workbook**: the same format as today's, one file per issuer. And whether the
+   expenses' documents should come with it. See [[gestor-export]].
+3. **Two decimals or four.** Litmind's invoices carry their figures to four decimals. The company's
+   first invoice is the moment to carry two, if Victor prefers. See [[tax-determination#Rounding]].
+4. **The owner's monthly invoice to the company**: what it must say, and whether it carries
+   withholding.
+5. **Correcting a customer's data on an issued invoice**, which Litmind does in place today. Whether
+   that may continue until Verifactu. See [[corrections#Today, with no compliance module]].
+6. Whether the Canary Islands' and Ceuta and Melilla's consumers should be charged what they are
+   charged today. See [[tax-determination#Under Verifactu: the six rows]].
+7. How Apple and Google are to be invoiced, when it is known.
 
-### Exit criterion: a checklist the owner runs by hand
+The questions about classification codes, simplified invoices and correction types belong to the
+Verifactu stage. See [[verifactu#Open for that stage]].
 
-- Log in with password and SMS code. Use a recovery code once.
-- Trigger a Stripe test-mode membership payment in dev Litmind. Watch the command land in the outbox,
-  the invoice appear in Numbers v2, the PDF render with its QR, the record reach the AEAT
-  pre-production service and come back `Correcto`.
-- Do the same through PayPal sandbox.
-- Trigger a test-mode partial refund. See the rectificativa issued with the right type and method,
-  referencing the original, submitted, accepted.
-- Issue a manual invoice from the Numbers v2 interface.
-- Force an AEAT rejection (a deliberately malformed record) and watch the state machine hold it as
-  rejected, distinct from accepted-with-errors.
-- Take Numbers v2 down, make a payment, bring it back, watch the queue drain and the invoice appear
-  once.
-- Generate the gestor export and compare it by eye against an old-Numbers export.
-- Open the account page in dev Litmind and see the invoices, served live.
-- Run the reconciliation job and read a clean report.
+### For the lawyer
 
-When every line passes, the design is proven and the remaining phases are about moving it, not
-building it.
+Numbers will hold customers' data on behalf of two controllers, the owner and the company, and two
+new processors appear: Cloudflare (every document) and Anthropic (the expense documents that are
+read). The records of processing and the privacy notices that list processors need both.
 
 ---
 
-## Phase 3: migration tooling and rehearsals
+## Phase 1: Numbers v2, the core
 
-Built and rehearsed **on the development machine**, against restored copies. Production data comes
-to the dev box as backups the owner provides; the migration never reads a production system.
+On the development machine, beside Litmind's own development stack.
 
-1. **The import**, reading old Numbers as source of record and Litmind for the four fields it alone
-   holds: rectificativa links, amount precision, anonymization state, and **issuer identity per
-   invoice** (see [[review-2026-09-06#R5]]). Idempotent, keyed on `source` + `code`, converting money
-   through decimal strings, applying the 47 EUR currency decisions and the providers rename, and
-   importing `expenses`, `providers`, `financial_balances` and `annotations` as well as invoices.
-2. **The reconciliation report**, as specified in [[migration#Reconciliation is the deliverable]],
-   extended to every table, plus the anonymization count check, the issuer-identity distribution, and
-   the per-invoice `TaxBreakdown` invariant.
-3. **The high-water-mark derivation**, per series, with its independent cross-check.
-4. **Rehearse** on fresh restores until the report is clean twice in a row, with the exception list
-   (8 duplicate codes, 24 mismatches, 106 gaps, 6,343 malformed-NIF invoices, 47 currency-less
-   invoices) enumerated and explained in a document that will outlive the migration.
-5. **Re-render a sample of historical PDFs** and compare them against Litmind's renderer for the
-   same invoices, including one from each of the ten issuer identities.
+**Before writing against anything external, read its current documentation**: the current stable
+Symfony, the WebAuthn library, R2's S3 interface, the Claude API and its PHP SDK. Never from memory.
 
-Exit: a runbook with exact commands, timed, and a report format the owner has read and approved.
+In order, each step tested before the next is built on it:
 
----
+1. **The project.** The repository's standard layout (the `new-project-setup` skill); its
+   `CLAUDE.md`, with the mechanism this project meets each security and reliability principle with;
+   the development stack (PHP, the database, a mail catcher, a local S3-compatible store); the
+   hexagonal layout; php-cs-fixer and static analysis; one command that runs every check.
+2. **Money.** The value objects, tests first. See [[money]].
+3. **Issuers and series.** Identity versions, formats, counters, starting points, states. **The
+   concurrency test comes here**: many issuances at once, no repeated number and no gap, before
+   anything is built on it. See [[issuers-and-series]].
+4. **People.** Password, passkey, recovery codes, the break-glass command, Turnstile, permissions,
+   grants and scopes, the audit log. Early, because every screen after it sits behind it. See
+   [[access-control]].
+5. **API users.** Signed requests, nonces, scopes, rate limits, the answers contract and the
+   idempotency store. See [[api-contract#Security]].
+6. **Tax.** Litmind's rules ported as data per issuer, and the quote. See [[tax-determination]].
+7. **Issuing.** The transaction: locks, the number assigned last, the idempotency record, the
+   outbox, every refusal with its code. See [[architecture#Everything commits together]].
+8. **The queue and the files.** The worker, the file store and its R2 adapter, the hash check. See
+   [[file-storage]].
+9. **The PDF.** Litmind's present document, ported: same layout, fonts, logo and texts in its four
+   languages, rendered and stored, and compared against Litmind's own output for the same invoice.
+10. **Corrections.** Refund, whole and partial and repeated; cancellation; customer data. See
+    [[corrections]].
+11. **Reading.** One invoice, a customer's invoices, by reference, the PDF; and the customer state
+    signals, recorded.
+12. **The module port.** The port and its seven points, with a test module that proves each point is
+    called where [[compliance-modules#Where a module takes part]] says. No real module.
+13. **The invoices screens.** Every invoice of every series, searched and paged; the hand-made
+    invoice; the invoice a third party numbered.
+14. **Watching it.** Sentry, the metrics, the alerts.
 
-## Phase 4: production infrastructure
+### Exit: a checklist the owner runs by hand
 
-Numbers v2 up in production, **empty**, and still pointed at AEAT pre-production.
-
-1. Kubernetes manifests: two replicas, health checks, rolling deploys, no autoscaling on the writer.
-2. The database outside the cluster, with PITR enabled and verified.
-3. S3 for PDFs and backups, versioning and object lock on, backup job scheduled.
-4. **A restore drill, performed and timed.** Not scheduled for later; performed.
-5. Secrets: the certificate via sealed or external secrets with a KMS, source credentials, Twilio,
-   Turnstile. etcd encryption at rest confirmed.
-6. Sentry project, Prometheus scrape, the backlog alert wired to something a person sees.
-7. The first admin created by the console command, by the owner, on the production pod.
-8. **Nothing configured for the AEAT production endpoint yet.** The value does not exist in
-   production configuration until Phase 6.
-
-Owner's hand throughout. The plan produces manifests and a runbook.
-
----
-
-## Phase 5: production rehearsal
-
-Real production traffic through the real production Numbers v2, with no fiscal effect, for long
-enough to trust it.
-
-Production Litmind keeps issuing locally, as the authority. **Additionally**, the outbox relays every
-`IssueInvoice` and `IssueCorrection` to production Numbers v2, which issues into a **rehearsal
-chain** and submits to **pre-production**. Every real charge, renewal and refund of February 2027
-produces a matching rehearsal record.
-
-What is watched: that every local invoice has a rehearsal twin with identical amounts (a third
-reconciliation, temporary), that the AEAT accepts them, that the backlog never grows, that a
-renewal cycle, a refund, a PayPal payment, a USD invoice and an IRPF invoice have all been seen.
-
-Exit: a full month clean. **The rehearsal chain and its records are then wiped**, entirely, before
-Phase 6. The first real record chains to nothing.
+- Sign in with password and passkey. Use a recovery code once.
+- From Litmind's development site, pay a membership in Stripe's test mode. The request row appears,
+  the worker delivers it, the invoice exists in Numbers with the next number, the PDF is stored, the
+  email arrives with it attached.
+- Do the same through PayPal's sandbox.
+- Refund part of it, then the rest. Two corrections, each pointing at the original; a third is
+  refused.
+- Correct the customer's name on an invoice. Old and new are both on record.
+- Stop Numbers, make a payment, start Numbers. One invoice, not two and not none.
+- Send the same request twice by hand. The second answer is the first invoice.
+- Issue a hand-made invoice from the interface.
+- Open the member's invoices page in Litmind's development site, served from Numbers.
 
 ---
 
-## Phase 6: cutover
+## Phase 2: Numbers v2, the back office
 
-The short downtime, precisely.
+1. **Providers**, with their per-issuer defaults. See [[expenses#Providers]].
+2. **Expenses**, with their document stored as one PDF, and the editing rules. See [[expenses]].
+3. **Financial balances and annotations.**
+4. **Exchange rates**, fetched on a schedule, never at issuance. See [[money]].
+5. **The workbook**, one per issuer, pinned by its synthetic golden file. See [[gestor-export]].
+6. **Statistics**, per issuer. See [[dashboard]].
+7. **Retention**: the job that minimises and anonymises on the fiscal clock. See [[data-retention]].
+8. **The second copy** of the files, and the backup checks.
+9. **The scanner**: capture, the queue, the reader behind its port, the checks that decide what is
+   filled in, and the measurement on real documents. See [[expenses#Scanning]].
+10. **People and API users screens**, and the audit viewer.
 
-**What is down.** Nothing customer-facing. Litmind keeps taking payments; invoice emails are
-delayed by the length of the window. Old Numbers becomes read-only and stays so forever. The window
-is the time between pausing Litmind's issuance consumer and resuming it against Numbers v2, and at
-58,807 rows the migration itself runs in minutes; the hour is verification.
+Everything but the scanner is needed at the cutover, because old Numbers stops taking entries that
+day. **The scanner may follow the cutover**: without it an expense is typed in, as today.
 
-**Timing.** A quiet weekday morning in early March 2027, Spanish time, with the owner at the
-keyboard and the whole day clear. Not a Friday, not the end of a quarter.
+### Exit
 
-**Runbook, every step the owner's:**
+- Enter an expense by hand with a two-page document. Open the document again.
+- Scan an invoice from a known provider and one from an unknown one. What was filled in passes its
+  checks; what was not is blank and marked.
+- Generate the workbook from migrated data and compare it by eye with old Numbers' own.
+- Read the dashboard for each issuer.
 
-| Step | Action | Check before proceeding |
+---
+
+## Phase 3: Litmind
+
+The steps of [[litmind-integration#Order of work]], with where each lands:
+
+| Step | What | When |
 |---|---|---|
-| T-7d | Final Phase 3 rehearsal against fresh backups | Report clean |
-| T-1d | Confirm the Phase 5 rehearsal chain has been wiped from production Numbers v2 | Chain empty, zero records |
-| 1 | Pause Litmind's issuance consumer | Charges still succeeding; outbox growing |
-| 2 | Freeze old Numbers read-only; take its final backup | Backup verified restorable |
-| 3 | Take the Litmind invoices snapshot | Row count matches expectation |
-| 4 | Run the import into production Numbers v2 | **Reconciliation report clean.** If not, stop here: nothing has changed for customers, resume the consumer, retry another day |
-| 5 | Confirm the high-water marks per series; enable issuance on them | Numbers v2 refuses issuance until this is done, by design |
-| 6 | Switch the AEAT endpoint to production; set the SIF installation number | A dry-run signature succeeds |
-| 7 | Flip Litmind: command handler becomes authoritative, local `create()` disabled | Flag confirmed in production config |
-| 8 | Resume the consumer | Outbox drains; **the first real record is issued with `PrimerRegistro: S`** |
-| 9 | Verify the first invoice by scanning its QR against the AEAT cotejo service | AEAT shows the invoice |
-| 10 | Run the reconciliation: every charge since step 1 has exactly one invoice | Clean |
-| 11 | Run the gestor export; send to Victor with a note that the system changed | |
+| 0 | The numbering lock and the PayPal currency, if the owner says so | At once |
+| 1 | Requests as rows, the worker, the reconciliation job. The worker still issues locally | At once: it needs nothing from Numbers. In production before Phase 6 |
+| 2 | The client: signed requests, the answers contract, retries, the quote | With Phase 1, on the development machine |
+| 3 | Shadow sending | Phase 6 |
+| 4 | Reads behind a switch: member pages, the email attachment, the admin, the data package | Before Phase 7 |
+| 5 | Cutover | Phase 7 |
+| 6 | Removal | Phase 8 |
 
-**Rollback.** Up to step 7, trivial: resume the consumer, nothing has changed. After step 8, the
-first real record has been submitted. If the answer to Phase 0 question 5 is that early submission
-binds for the year, **there is no rollback from here**, only forward-fix, and the runbook should say
-so on the page. If it does not bind, the local path stays behind its flag until 1 July 2027 and
-resuming it requires the high-water mark from Numbers v2.
+Litmind's notes about invoicing are updated with each step: `app/src/Invoices/CLAUDE.md`, its
+architecture document, and the memory note about this project.
 
 ---
 
-## Phase 7: afterwards
+## Phase 4: migration tooling and rehearsals
 
-In the buffer, none of it deadline-critical:
+On the development machine, against restored backups. See [[migration]].
 
-- The other SaaS applications, one at a time, each through its own short Phase 5 and Phase 6.
-- The manual invoice channel goes live; Excel is retired.
-- The invoice admin moves from Litmind to Numbers v2; Litmind's `invoices` tables and classes are
-  removed.
-- The dashboard.
-- The retention executor (the receiver has been recording since Phase 2).
-- The remaining back office: expenses, providers, audit viewer, user management.
-- Old Numbers: kept, read-only, indefinitely. Decide separately whether to purge the anonymized
-  customer data still sitting in it.
+1. **The import**, re-runnable, for invoices, expenses, providers, balances and annotations.
+2. **The reconciliation report.** See [[migration#Reconciliation is the deliverable]].
+3. **The starting point of each series**, derived and cross-checked.
+4. **A replay.** Every Litmind invoice of the last years is computed again by Numbers from the facts
+   on its row, and compared with what Litmind stored: the rates chosen, and each figure. This is
+   where the rounding difference is counted before it meets production.
+5. **Rendered PDFs** compared with Litmind's, across the cases listed in the migration document.
+6. **Rehearsals** on fresh backups until the report is clean twice in a row, exceptions listed and
+   explained in a document that outlives the migration.
+
+Exit: a runbook with exact commands, timed, and a report the owner has read.
+
+---
+
+## Phase 5: production infrastructure
+
+The owner's hand throughout. The plan supplies the image, the manifests and the runbook. See
+[[deployment]].
+
+1. The `numbers` namespace, its secrets, its network policy.
+2. The database, on its volume, with point-in-time recovery to a place outside the cluster switched
+   on and checked. A copy of the files' encryption key with the owner.
+3. The production bucket and its rules; the second copy's destination.
+4. The web workload, the worker, the scheduled jobs.
+5. The public entry for the web interface; the private service for the API.
+6. Sentry and the metrics.
+7. **A restore drill, performed and timed**: the database to a chosen moment, the files, and one
+   document opened.
+
+---
+
+## Phase 6: rehearsal in production
+
+See [[migration#Rehearsal in production]].
+
+1. Production Numbers runs on a **rehearsal database and a rehearsal bucket**.
+2. The import runs there from fresh backups. That is the import rehearsed on the real machines, and
+   it is what lets the refund of an old sale find its invoice.
+3. Litmind's worker sends every request to Numbers as well as issuing locally.
+4. Every pair is compared, every day.
+
+Exit: the cases listed in the migration document have all been seen and no pair differs outside the
+known list. Then the rehearsal database and bucket are dropped. Numbers has no code that deletes an
+invoice, and the rehearsal is not a reason to write any.
+
+---
+
+## Phase 7: cutover
+
+**What is down.** Nothing a customer sees. Litmind keeps taking payments; invoice emails are late by
+the length of the window. Old Numbers takes no more entries, for good.
+
+**When.** A quiet weekday morning, Spanish time, the owner at the keyboard with the day clear. Not a
+Friday, not the first days of a month, not the end of a quarter.
+
+Every step is the owner's.
+
+| Step | Action | Check before going on |
+|---|---|---|
+| A week before | Final rehearsal of the import on the development machine, fresh backups | Report clean |
+| The day before | Stop the shadow sending. Drop the rehearsal database and bucket. Point Numbers at the empty production database and bucket. Create the first admin, enrol the passkey, create the two issuers, the personal issuer's series and Litmind's API user | Sign-in works; Litmind's signed quote is answered |
+| 1 | Stop Litmind's worker | Payments still succeed; requests accumulate |
+| 2 | Make old Numbers read-only. Take its final backup, and Litmind's | Both restore, with the expected counts |
+| 3 | Load both into the import's scratch schemas and run the import | **Report clean.** If not, stop: nothing has changed, restart the worker on the local path |
+| 4 | Establish each series' starting point | Numbers shows, for each, the number that follows Litmind's last |
+| 5 | Switch Litmind: the worker asks Numbers, the local `create()` is off | The setting, read back |
+| 6 | Restart the worker | The backlog drains |
+| 7 | Check the first invoice | Its number, its PDF, its email |
+| 8 | Run the reconciliation | Every payment since step 1 has exactly one invoice |
+| 9 | Generate the workbook, compare it by hand with old Numbers' last one, send it to Victor with a note that the system changed | |
+
+The two backups of step 2 are kept: they are the record of what was imported.
+
+**Going back.** See [[migration#Going back]].
+
+---
+
+## Phase 8: afterwards
+
+In this order where there is one:
+
+- **The first month**: Litmind's local path stays, switched off. Then step 6, the removal.
+- **Before 30 June 2027**: the retention job has taken over Litmind's batch of that day. See
+  [[litmind-integration#Retention]].
+- **The scanner**, if it did not make the cutover.
+- **The company.** Its series are created ahead of time; the change itself is one setting in Litmind,
+  on the owner's word. See [[issuers-and-series#The day Litmind's invoices become the company's]].
+- **Apple and Google**, when it is known how they invoice.
+- **The other sites**, each a series and an API grant.
+- **Old Numbers**: kept, read-only. Decide separately whether to purge the personal data it still
+  holds of members Litmind anonymised.
+- **Verifactu**, as a module, for each issuer, before 6 October 2028. Its own plan, started with a
+  year in hand. See [[verifactu]].
 
 ---
 
@@ -310,17 +328,18 @@ In the buffer, none of it deadline-critical:
 
 | Question | Gates |
 |---|---|
-| F1 or F2 for consumer invoices | Phase 2 record shape, corrections, PDF |
-| The six classification rows | Phase 2 tax determination |
-| Does early submission bind for the year | Phase 6 rollback wording, and possibly the cutover date |
-| Certificate obtained and pre-prod access confirmed | All of Phase 2 |
-| Cluster and database targets named | Phase 4 |
+| The date the company must be issuing, if there is one | The calendar |
+| Whether Litmind keeps the taxable base | Phase 3, step 1 |
+| How Litmind's servers reach the API | Phase 5 |
+| The web interface's address | Phase 5 |
+| No withholding on a company's invoices | The company's first invoice, not the cutover |
 
-Everything else in the plan can proceed while these are open.
+Everything else proceeds while these are open.
 
 ## Related
 
-- [[review-2026-09-06]] for why each of these steps exists
-- [[migration]] for the reconciliation detail
-- [[verifactu]] for what the AEAT actually requires
+- [[architecture]]
+- [[litmind-integration]]
+- [[migration]]
+- [[deployment]]
 - [[decision-log]]

@@ -1,7 +1,10 @@
 # Roadmap
 
-> **Superseded on 2026-09-06 by [[implementation-plan]]**, which has phases, exit criteria, the
-> development-machine phase and the cutover runbook. Kept for the reasoning in its pre-work list.
+> **Superseded by [[implementation-plan]].** This is the sequence as first sketched on 2026-09-06,
+> when the project was built around a Verifactu deadline of 1 July 2027. Its dates and its order no
+> longer hold: Verifactu is a later stage, due before 6 October 2028, and the first release is the
+> move of Litmind's invoicing and the two issuers. Kept only for the reasoning in its list of
+> prerequisites.
 
 
 Sequencing, driven by what is actually compliance-critical rather than by what is interesting.
@@ -12,7 +15,7 @@ Sequencing, driven by what is actually compliance-critical rather than by what i
 **roughly ten months**.
 
 Working backwards, with the constraint that the cutover should land well before the deadline because
-that is when rollback stops being available (see [[migration#Rollback]]):
+that is when rollback stops being available (see [[migration#Going back]]):
 
 | Target | What |
 |---|---|

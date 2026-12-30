@@ -5,7 +5,11 @@ comparisons. Decided 2026-09-06, nothing implemented.
 
 ## Who sees it
 
-Gated on `statistics.view`. `admin` holds it, like everything else.
+Those holding `statistics.read`, for the issuers their grant covers. `admin` holds it, like
+everything else.
+
+**It shows one issuer at a time**, the one chosen in the top bar. The owner's own books and the
+company's are two taxpayers' accounts, and a figure that adds them describes neither.
 
 A user without it does not see an empty dashboard: they land on the first section they do have
 permission for. A page that exists only to say "you cannot see this" is worse than not routing there
@@ -28,23 +32,25 @@ either useful or actively misleading.
 
 Two operational panels earn their place next to the financial ones:
 
-- **The AEAT submission backlog**, which is the main operational signal this system produces. It
-  also lives in the top bar. See [[interface#Layout]].
-- **Anything refused**, meaning invoices that could not be issued and submissions permanently
-  failed. A count of zero is the normal state and should be visibly zero rather than absent.
+- **Work waiting in the queue**, which is the main operational signal this system produces. It also
+  lives in the top bar. See [[interface#Layout]].
+- **Anything refused**, meaning requests Numbers could not issue and jobs that failed for good. A
+  count of zero is the normal state and should be visibly zero rather than absent.
 
-## Five ways to get this wrong
+## Six ways to get this wrong
 
-These are the traps specific to this data, and all five are easier to design out now than to notice
+These are the traps specific to this data, and all are easier to design out now than to notice
 later in a chart nobody quite trusts.
 
-**Rectificativas must net, not add.** A refund is a rectificativa, and a naive sum of invoices would
-count it as more activity rather than less. A month with a large refund must show reduced income,
-not an inflated invoice count. Every aggregate nets corrections against what they correct.
+**Issuers are never added together.** Every aggregate is of one issuer.
+
+**Corrections must net, not add.** A refund is a negative invoice, and a naive count of invoices
+would read it as more activity rather than less. A month with a large refund must show reduced
+income, not an inflated invoice count. Every aggregate nets corrections against what they correct.
 
 **Currencies cannot be summed.** There are EUR and USD invoices. Aggregate in **EUR, converting each
 invoice at the rate stored on that invoice**, never at today's rate. This is exactly what the
-stored-rate decision in [[money#The exchange rate is part of the fiscal record]] exists to make
+stored-rate decision in [[money#The exchange rate is part of the invoice]] exists to make
 possible, and it means a chart drawn in 2030 shows the same figures it showed in 2026.
 
 **Partial periods must compare like with like.** On 6 September, "this month against the same month
@@ -53,8 +59,8 @@ same day-of-month range and label it as such ("1 to 6 September, against 1 to 6 
 This matters here more than usual: the business has real seasonality, so a badly framed comparison
 looks like a trend.
 
-**Money must not become a float on the way to a chart.** Serialise aggregates as minor units with a
-scale, or as decimal strings, and format at render. A JSON number becomes a double in the browser,
+**Money must not become a float on the way to a chart.** Serialise aggregates as decimal strings,
+and format at render. A JSON number becomes a double in the browser,
 which is the whole thing [[money]] exists to prevent. It would be a shame for the one place amounts
 turn into floats to be the page whose job is showing them.
 

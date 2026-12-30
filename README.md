@@ -1,58 +1,65 @@
 # Numbers workbench
 
-Notes, documentation and decisions for the **Numbers v2** project: the invoicing system of record
-for every business operating under the NIF `ES 39898734J`.
+Notes, documentation and decisions for the **Numbers v2** project: the books of every issuer the
+owner runs. It issues their invoices, records their expenses, keeps every document, and produces the
+workbook each issuer's accounts are presented with.
 
 The code lives in [numbers-2](https://github.com/tin-cat/numbers-2). This repository holds the
-thinking behind it.
+thinking behind it. Nothing is built yet.
 
-- **documentation** Architecture, the Verifactu contract, the API surface, retention policy,
-  migration plan, findings from the existing data, the decision log and the project timeline.
-- **infrastructure** Deployment, database, backups, security.
+- **documentation** The design, the plan, the findings in the existing data, the decision log and
+  the timeline.
+- **infrastructure** Deployment, database, backups, secrets.
 
 ## Index
 
-New to the vocabulary? Start with the [[documentation/glossary|Glossary]]: SIF, VERI\*FACTU, RF,
-huella, rectificativa, IRPF and the rest, in plain terms.
+**Building it?** [[documentation/implementation-plan|The implementation plan]] is the sequence, with
+what is still to decide and who decides it.
 
-**Building it?** [[documentation/implementation-plan|The implementation plan]] is the current
-sequence, and [[documentation/review-2026-09-06|the review]] is why each step is there.
-
-Then read in this order:
+Read in this order:
 
 1. [[documentation/architecture|Architecture]], the shape of the system and why it is that shape.
-2. [[documentation/verifactu|Verifactu]], the regulatory contract the whole design serves.
-3. [[documentation/decision-log|Decision log]], every decision taken so far, with the options
-   rejected and why.
+2. [[documentation/issuers-and-series|Issuers and series]], who issues and under which numbering.
+3. [[documentation/api-contract|API contract]], what an application can ask and what every answer
+   means.
+4. [[documentation/litmind-integration|Litmind's side]], what changes in the Litmind engine.
+5. [[documentation/migration|Migration]], what moves, the rehearsal and the cutover.
+6. [[documentation/decision-log|Decision log]], every decision taken, with the options rejected.
 
 The rest:
 
-- [[documentation/api-contract|API contract]], the surface between sources and Numbers v2.
-- [[documentation/corrections|Cancellations and refunds]], annulment against rectificativa, and who
-  calls Stripe.
+- [[documentation/corrections|Cancellations, refunds and corrections]].
+- [[documentation/tax-determination|Tax determination]], the VAT and withholding rules ported from
+  Litmind, decided in one place.
 - [[documentation/money|Money]], how amounts are represented so they never drift.
-- [[documentation/gestor-export|The gestor export]], the Excel contract with Victor.
-- [[documentation/access-control|Users, authentication and permissions]], who gets in and what they
-  can do.
+- [[documentation/expenses|Expenses]], providers, documents and the scanner.
+- [[documentation/file-storage|File storage]], every document in Cloudflare R2.
+- [[documentation/gestor-export|The gestor export]], the Excel contract with Victor, one workbook
+  per issuer.
+- [[documentation/access-control|Users, authentication and permissions]], for people and for
+  applications.
+- [[documentation/data-retention|Data retention]], who owns the clock and what signals cross.
+- [[documentation/compliance-modules|Compliance modules]], how a regulation on invoicing software
+  is added later.
+- [[documentation/verifactu|Verifactu]], the first such module, for a later stage.
 - [[documentation/interface|The web interface]], the framework choices and the layout.
 - [[documentation/dashboard|The dashboard]], the statistics home page and the traps in it.
-- [[documentation/naming|Naming]], English everywhere, and the three boundaries where it is not.
-- [[documentation/tax-determination|Tax determination]], the IVA and IRPF rules ported from Litmind,
-  and the six-row mapping still owed to the gestor.
-- [[documentation/data-retention|Data retention]], who owns the clock and what signals cross.
-- [[documentation/migration|Migration]], the three migrations, reconciliation and cutover.
-- [[documentation/source-data-findings|Findings in the existing data]], measured, and what the
-  migration plan is built on.
-- [[documentation/roadmap|Roadmap]], sequencing by what is actually compliance-critical.
+- [[documentation/naming|Naming]], English everywhere, and the boundaries where it is not.
+- [[documentation/glossary|Glossary]], our own words and the Spanish regulatory ones.
+- [[documentation/source-data-findings|Findings in the existing data]], measured.
+- [[documentation/review-2026-09-06|The review of September 2026]], written against the earlier
+  design.
+- [[documentation/roadmap|Roadmap]], superseded.
 - [[documentation/timeline|Timeline]].
 - [[infrastructure/deployment|Deployment]], Kubernetes, the database, backups and secrets.
 
 ## What this project is, in one paragraph
 
-Verifactu (RD 1007/2023) makes the software that issues an invoice a *Sistema Informático de
-Facturación*, with legal duties: an unbroken hash chain across every record it issues, a QR on every
-invoice, and submission of each record to the AEAT. Several applications currently issue invoices
-under one NIF (Litmind, other SaaS products, and invoices written by hand in Excel). Making each of
-them a compliant SIF would mean N chains, N certificates and N compliance surfaces to maintain
-against a spec that will change. Instead there is **one SIF**: Numbers v2 issues everything, and the
-applications become callers that hold no invoice data of their own.
+The owner invoices as a self-employed person and, from now on, through a company, Litmind Labs,
+S.L.U. Until now the Litmind engine has issued its own invoices and an older Numbers has kept a copy
+of them beside the expenses. Numbers v2 replaces both halves: it is the one system that **issues**
+invoices, for either issuer, in whichever series the selling application names, and the applications
+keep no invoice data of their own. It decides the tax, stores the documents, records corrections and
+owns retention. The first release issues exactly what Litmind issues today. Verifactu, the Spanish
+regulation on invoicing software, is added afterwards as a module per issuer, on a core built from
+the first day so that it can be.

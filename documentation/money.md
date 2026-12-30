@@ -46,8 +46,10 @@ So scale is stored explicitly alongside the integer rather than derived from the
 | `scale` | `SMALLINT` | `4` |
 | `currency` | `CHAR(3)` | `EUR` |
 
-Line items carry the higher scale. Invoice totals and tax figures are rounded to the currency's
-natural scale, once, explicitly, at the point where the invoice is composed.
+**An invoice's figures carry four decimals in the personal issuer's series, as Litmind's always
+have**, and are shown with the currency's two. The number of decimals belongs to an issuer's rule
+set, so the company's series can carry two from their first invoice. See
+[[tax-determination#Rounding]].
 
 ## Currencies
 
@@ -67,18 +69,19 @@ is what makes this decision safe: if the gestor or the AEAT turns out to require
 somewhere, it is derivable exactly, from a rate captured at the right moment rather than looked up
 afterwards. The decision costs nothing and forecloses nothing.
 
-### The exchange rate is part of the fiscal record
+### The exchange rate is part of the invoice
 
 The rate used is **captured at issuance and stored permanently on the invoice**, together with its
 date and its source. It is never recomputed.
 
-This is not tidiness. The huella covers the amounts, and a PDF rendered in 2030 from a rate fetched
-at render time would not match the record submitted in 2026. A re-derived rate is a broken record.
+This is not tidiness. A figure in euros drawn in 2030 from a rate fetched in 2030 would not match
+what was reported in 2026, and once a compliance module hashes the amounts, a re-derived rate is a
+broken record.
 
 Store: the rate as an exact decimal at high scale, the rate date, and the source that published it.
 
 **CONFIRM** which rate applies: the usual answer is the reference rate published by the Banco de
-España or the ECB on the fecha de devengo, but the gestor should say.
+España or the ECB for the day of the sale, but Victor should say.
 
 ### Rate availability must never block issuance, and never be guessed
 
@@ -90,13 +93,15 @@ store. If no rate is available for the date required, Numbers v2 **refuses to is
 using yesterday's, or the nearest, or a default. Consistent with
 [[architecture#Rejecting is the safe default]]: an invoice with a guessed rate is wrong forever.
 
-A missing rate should raise an alert, not a fallback.
+A missing rate raises an alert, not a fallback, and the caller is told it is temporary: the same
+request succeeds once the rate is there. See [[api-contract#Answers]].
 
 ### Order of operations
 
 1. Compute the invoice in **its own currency**, with its own rounding, exactly as a EUR invoice is
    computed.
-2. Convert the **tax figures** to EUR.
+2. Where a figure in euros is needed (the statistics, a compliance module's record), convert the
+   invoice's **figures** at its stored rate.
 3. Round the converted figures once, at that point.
 
 Never convert the inputs and then compute, and never convert an already-rounded total by a second
@@ -113,19 +118,23 @@ lookup.
 
 ### Corrections carry the original rate
 
-A rectificativa or an annulment of a foreign-currency invoice uses **the rate stored on the invoice
-it corrects**, not today's rate. Otherwise the correction does not net against the original and the
-books never balance. See [[corrections]].
+A correction of a foreign-currency invoice uses **the rate stored on the invoice it corrects**, not
+today's rate. Otherwise the correction does not net against the original and the books never
+balance. See [[corrections]].
 
 ## Rounding
 
 Rounding happens in exactly two places, and nowhere else:
 
 1. When a tax figure is computed from a base and a rate.
-2. When an invoice total is composed.
+2. When a figure is converted to another currency.
 
 Both use **half up** (round half away from zero), the ordinary convention for VAT in Spain (owner,
 2026-09-06). Both are explicit calls, never a side effect of storage or display.
+
+The taxable base is never rounded: it is what is left of the amount charged once the tax figures are
+taken out, which is what makes the invariant below hold on every invoice Numbers issues. See
+[[tax-determination#Rounding]].
 
 ## The invariant that catches everything
 
@@ -139,16 +148,18 @@ taxableBase + vat - withholding == total
 exactly, as integers, and refuses to exist otherwise. Rounding errors are invisible until they break
 this, so make it impossible to construct a breakdown that does.
 
-This is also the reconciliation check for the migration, applied per invoice.
+Imported invoices are the one exception, and a bounded one: Litmind rounded each figure on its own,
+so an imported breakdown may be off by one unit of the fourth decimal. It is built through a
+separate, named constructor that accepts exactly that and nothing larger, used only by the import.
+See [[migration#Reconciliation is the deliverable]].
 
 ## Money on the wire
 
 The API must **not carry money as a JSON number.** Most JSON parsers turn a bare number into a
 double, which silently reintroduces exactly the problem the storage model exists to avoid.
 
-Money crosses the API as either a decimal **string** (`"3.9490"`) or an object
-(`{"minor": 39490, "scale": 4, "currency": "EUR"}`). Pick one and hold it. Same rule for anything
-persisted as JSON.
+Money crosses the API as a decimal **string** (`"3.9490"`) with its currency beside it. The same
+rule holds for anything persisted as JSON and for anything sent to a chart.
 
 ## Migration conversion
 
@@ -159,8 +170,8 @@ truncates it to `3948`.
 **Convert through the decimal string representation** (`printf("%.4f")` or the database's own
 `CAST(... AS DECIMAL(18,4))`), never by multiplying the float and casting.
 
-Then reconcile: for every invoice, the `TaxBreakdown` invariant must hold, and the summed totals per
-source per fiscal year must match the source system exactly. See
+Then reconcile: for every invoice, the `TaxBreakdown` invariant must hold within the tolerance
+above, and the summed totals per series per fiscal year must match the source system exactly. See
 [[migration#Reconciliation is the deliverable]] and
 [[source-data-findings#Amount precision]].
 

@@ -1,6 +1,7 @@
 # The web interface
 
-Decided 2026-09-06. Nothing implemented.
+Decided 2026-09-06, with the sections that follow from the decisions of 2026-12-30. Nothing
+implemented.
 
 ## The choice
 
@@ -17,13 +18,12 @@ return.
 
 Specifically, an SPA would require **exposing the whole domain through a second API surface** just
 so the interface can draw a table. Numbers v2 already has one API, and it is a deliberately narrow,
-machine-facing, per-source-credentialed contract with the source applications
-(see [[api-contract]]). Widening it, or building a parallel one with session auth, doubles the
+machine-facing contract with the applications that sell (see [[api-contract]]). Widening it, or building a parallel one with session auth, doubles the
 surface that has to be secured and kept honest on a system whose entire job is being trustworthy.
 
 Turbo gives near-SPA navigation (no full page reloads, preserved scroll) with none of that. Stimulus
-covers the sprinkles: a confirmation modal, a dependent select, a live total on the manual invoice
-form.
+covers the interactive parts: a confirmation, a dependent select, a live total on the hand-made
+invoice form, the camera on the scanning screen.
 
 In hexagonal terms the interface is a driving adapter, and keeping it server-rendered keeps that
 adapter thin.
@@ -49,9 +49,9 @@ in the wrong place.
 EasyAdmin would produce a working back office fastest, and for a pure CRUD admin it would be the
 right answer.
 
-This application is not pure CRUD. Issuing a manual invoice, annulling one, issuing a partial
-rectificativa, retrying a failed AEAT submission and generating the gestor export are **workflows
-with domain rules**, not entity forms. EasyAdmin is pleasant until the screens stop being entity
+This application is not pure CRUD. Issuing an invoice by hand, refunding part of one, scanning an
+expense and confirming what was read, and generating the gestor's workbook are **workflows with
+domain rules**, not entity forms. EasyAdmin is pleasant until the screens stop being entity
 forms, and then it is an obstacle.
 
 Rejected on fit, not on quality.
@@ -82,16 +82,29 @@ Write it down before the first deploy rather than debugging it afterwards. See
 
 The standard shape, because it is standard:
 
-- **Home**: the dashboard, panels and charts, for anyone with `statistics.view`. See
+- **Home**: the dashboard, panels and charts, for anyone with `statistics.read`. See
   [[dashboard]].
-- **Left column**: Invoices, Manual invoice, Expenses, Providers, Verifactu (submission queue),
-  Export, Users, Audit. Each section hidden when the signed-in user lacks its permission, not shown
-  and then refused.
-- **Top bar**: current user, sign out, environment indicator, and a visible **AEAT submission
-  backlog** count. That last one is not decoration: a growing backlog is the main operational
-  signal this system produces, and it belongs where it cannot be missed. See
-  [[architecture#Submission never blocks issuance]].
+- **Left column**: Invoices, Expenses, Providers, Balances, Export, Issuers and series, Users,
+  Audit. Each section hidden when the signed-in user lacks its permission, not shown and then
+  refused.
+- **Top bar**: **the issuer whose books are on screen**, the current user, sign out, the environment,
+  and, for those who can act on it, a count of **work waiting in the queue** with the age of the
+  oldest job. A queue that stops draining is the main operational signal this system produces, and
+  it belongs where it cannot be missed. See [[architecture#Nothing slow in a request]].
 - **Content**: tables with server-side pagination, filtering and sorting.
+
+### One issuer at a time
+
+Every screen that shows fiscal data shows one issuer's, chosen in the top bar among those the user
+is granted, and says which. Nothing adds two issuers together unless the screen is explicitly a
+comparison. Someone granted a single issuer sees no chooser. See
+[[issuers-and-series#What belongs to an issuer]].
+
+### On a phone
+
+Scanning an expense is done standing next to the paper, with the phone's camera. So the sign-in, the
+scanning screen and the form that confirms what was read work on a phone-sized screen. The rest of
+the back office only has to remain usable there. See [[expenses#Capturing]].
 
 ## One thing to get right in the tables
 
@@ -104,7 +117,7 @@ and fall over on real data. See [[source-data-findings#Volume]].
 Because invoices age through minimize, anonymize and purge, a list or detail view can encounter a
 record whose fields are gone. The interface shows this as a state with its date, not as blanks or a
 404: "details retained for tax purposes until 30/6/2031". See
-[[data-retention#Read-path status codes]].
+[[data-retention#What a reader is told]].
 
 The same applies to the source applications, which is why that is an API concern too.
 
@@ -122,4 +135,5 @@ one-time choice.
 
 - [[access-control]] for who can see which section
 - [[gestor-export]] for the export screen's contract
-- [[corrections]] for the annul and refund flows the interface has to express
+- [[corrections]] for the cancellation and refund flows the interface has to express
+- [[expenses]] for the scanning flow

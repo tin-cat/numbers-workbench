@@ -1,10 +1,25 @@
 # The gestor export
 
-An Excel workbook of the complete accounts, in a format Victor integrates into his own systems.
+An Excel workbook of the complete accounts of **one issuer**, in a format Victor integrates into
+his own systems.
 
 **The format is an external contract and does not change.** It is not ours to improve. Any change to
 the layout, the sheet names, the column order, the headers or the cell types can break his
 integration silently.
+
+## One workbook per issuer
+
+The company gets its own workbook (Victor, through the owner, 2026-12-30): two issuers, two files,
+the same format. Nothing of one issuer ever appears in the other's.
+
+A workbook holds every invoice of the issuer, whatever its series: those Litmind requested, those
+made by hand, those a third party issued in the issuer's name, and every correction, as its own
+negative row, as today. And every expense of that issuer.
+
+Generating one needs `exports.run` for that issuer. See [[access-control#Permissions]].
+
+**To ask Victor**: whether the expenses' documents should come with the workbook, now that Numbers
+keeps them. See [[expenses#The document]].
 
 ## What the current export produces
 
@@ -52,6 +67,7 @@ Details that are part of the contract and easy to lose in a rewrite:
 - **Text columns are written with an explicit string type**, so a fiscal id like `39898734J` or a
   code like `21001` is never coerced into a number.
 - **Expense amounts are the deductible portion**, through `getDeductibleAmount()`, not the gross.
+- **A correction is a row of its own with negative figures**, in date order like any other.
 
 ## Implementation
 
@@ -72,7 +88,7 @@ nobody remembers why column J is a formula.
 **Never commit a real export as the fixture.** Old Numbers' `app/export/contab-loren.xlsx` contains
 real client names and tax ids, and personal data in git history is permanent. The real export is
 compared against the old system's real export **once, by hand, during migration rehearsal**. See
-[[review-2026-09-06#R9]].
+[[review-2026-09-06#R9. The golden-file export test would put real customer data in git|the review, R9]].
 
 ## Delivery
 
@@ -84,9 +100,10 @@ Two ways out, both wanted:
 
 Constraints on the email path, because it sends client names and fiscal ids to an external address:
 
-- The recipient is **configuration**, not typed at click time.
-- Every send is **audit logged**: who, when, which period, what file hash.
-- The period is in the filename and the subject, so a resend is never ambiguous.
+- The recipient is **configuration, per issuer**, not typed at click time.
+- Every send is **audit logged**: who, when, which issuer, what file hash.
+- The issuer and the date are in the filename and the subject, so a resend is never ambiguous.
+- Sending is queued, like everything that waits on something else, and shown as under way.
 - It is an explicit action with a confirmation, not a side effect of anything else.
 
 ## Two settled questions
@@ -98,9 +115,10 @@ dollar symbol depending on the invoice currency. A USD invoice's figures therefo
 Subtotal, IVA and Total columns as the EUR ones, so summing a column adds dollars to euros.
 
 There are 111 USD invoices totalling 1,853.20, so the exposure is small, and Victor may well handle
-them by hand. But Spanish books are kept in euros, and Numbers v2 will hold the EUR equivalent of
-every foreign-currency invoice anyway (see [[money#The tax figures must also exist in euros]]), so
-it *could* export converted figures, or both.
+them by hand. But Spanish books are kept in euros, and Numbers v2 will hold
+the exchange rate of every foreign-currency invoice anyway (see
+[[money#The exchange rate is part of the invoice]]), so it *could* export converted figures, or
+both.
 
 **Decided (owner, 2026-09-06): keep it exactly as it is.** This is a known issue and it is handled
 outside the export. Numbers v2 reproduces the current behaviour, raw amount plus a currency number
@@ -111,7 +129,8 @@ the next person will otherwise "fix" it.
 
 ### Period
 
-The current export is **all time**, every invoice and expense ever, with no period filter.
+The current export is **all time**, every invoice and expense the issuer ever had, with no period
+filter.
 
 **Decided (owner, 2026-09-06): no period filter.** Reproduce the current behaviour. Revisit only if
 Victor asks.
@@ -119,4 +138,5 @@ Victor asks.
 ## Related
 
 - [[money]] for why amounts must not pass through a float on the way into a cell
-- [[architecture]]
+- [[issuers-and-series]]
+- [[expenses]]
