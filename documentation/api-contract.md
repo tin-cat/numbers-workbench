@@ -24,11 +24,18 @@ Versioned under `/api/v1`. JSON in and out. Money is a decimal string, never a J
 | Quote | The tax situation of a customer in a series, and optionally the full breakdown of an invoice that would be issued. Writes nothing, assigns nothing. | `invoices.quote` |
 | Issue an invoice | Issue a new invoice in a named series. | `invoices.write` |
 | Correct an invoice | Cancel it, refund it wholly or in part, or correct its customer data. | `invoices.write` |
-| Get an invoice | One invoice, by its id. | `invoices.read` |
+| Get an invoice | One invoice, by its id **and its customer's reference**. | `invoices.read` |
 | List a customer's invoices | Every invoice of one of the caller's customers, with its corrections, paged. Carries the count. | `invoices.read` |
 | Find by reference | The invoice for a given payment or other reference: provider, kind, id. | `invoices.read` |
-| Get the PDF | The stored document, in a given language. | `invoices.read` |
+| Get the PDF | The stored document, in a given language, by the invoice's id **and its customer's reference**. | `invoices.read` |
 | Signal a customer's state | Cancelled, came back, asked for erasure. Recorded, not obeyed on arrival. See [[data-retention]]. | `customers.signal` |
+
+**Reading one invoice takes the customer's reference as well as the id**, and an id that is not that
+customer's answers `404`. A caller showing a member their invoice therefore cannot show them someone
+else's by forgetting a check: the check is Numbers'.
+
+**Ids cannot be guessed.** Everything the API names by id uses a random, time-ordered id (UUIDv7),
+never a counter.
 
 The permission names are the ones people hold too, see [[access-control#Permissions]]. Expenses,
 providers and issuers have permissions for API users as well, and get their calls when an
@@ -74,7 +81,7 @@ What the caller sends:
 | Contact | Email and phone, kept apart from the fiscal identity and dropped first by retention. |
 | Language | The language the customer reads, for the document. |
 | Lines | Each with a description and **the amount charged for it, tax included**, and the currency. |
-| Sold at | When the sale happened. The invoice's date follows it, in Europe/Madrid. |
+| Sold at | When the sale happened. Kept as a fact about the sale. **It is not the invoice's date**, see below. |
 | Payment | How it was paid, for the document: for a PayPal payment, the date and transaction id that Litmind prints today. |
 | References | The payment processor's ids. See [[#External references, for traceability]]. |
 
@@ -84,6 +91,11 @@ a tax rule, and it is ported with the others. See [[tax-determination]].
 
 What comes back is the invoice as issued: its id, code, issuer, dates, every figure, the rates, its
 state, and the state of its PDF.
+
+**The invoice's date is the moment Numbers issues it** (owner, 2026-12-30), in Europe/Madrid, and the
+year in its code is that date's year. A request delivered late, after an outage or in the backlog of
+the cutover, gets the date it is issued on, so within a series dates and numbers always run
+together.
 
 **The total of the lines is the amount charged.** Numbers splits it and returns the split; it does
 not accept a base, a VAT amount or a percentage from the caller.
@@ -132,7 +144,7 @@ a stable machine code and a sentence for a person.
 | `422` | Understood and refused by a rule: unknown country, series closed, refund larger than what is left. The code says which | Do not retry unchanged. A person has to look |
 | `429` | Too many requests. `Retry-After` says when | Retry after that |
 | `500` | Something broke in Numbers | Retry the same request with the same key, backing off |
-| `503` | Numbers cannot do this right now: database unreachable, maintenance, a needed exchange rate not published yet. `Retry-After` when it is known | Retry the same request with the same key |
+| `503` | Numbers cannot do this right now: database unreachable, maintenance, no exchange rate at all for a currency. `Retry-After` when it is known | Retry the same request with the same key |
 
 Two rules follow. **A caller may retry anything in the last two rows as often as it likes**, because
 of the idempotency key. **A timeout is a `503`**: the caller does not know whether the invoice was
@@ -162,9 +174,11 @@ already invoice this payment" without asking.
   survives the Stripe API change that removes the charge from the invoice object. For PayPal, the
   **transaction id**. For a refund, the processor's **refund id**. One choice per kind of payment,
   never changed afterwards.
-- **Store the key, a hash of the request, and the response**, in the same transaction as the
-  issuance. A repeat returns the identical invoice, not a bare "already exists" that leaves the
-  caller with nothing to show.
+- **Store the key, a hash of the request, and the id of the invoice it produced**, in the same
+  transaction as the issuance. A repeat is answered by reading that invoice as it is now, not a bare
+  "already exists" that leaves the caller with nothing to show. **The answer itself is never
+  stored**: it carries the customer's name and tax id, keys never expire, and a stored answer would
+  outlive the invoice's anonymisation.
 - **Unique constraint on `API user + key`.** The database refuses the duplicate. Never
   check-then-insert.
 - **A reused key with a different request is a `409`**, not a quiet return of the old invoice.
@@ -223,12 +237,20 @@ with:
 
 **Signed requests, and no shared secret.** An API user's key is an **Ed25519 key pair**. The
 application keeps the private key in its own secret store; Numbers stores only the public key. Every
-request is signed over its method, path, query, a timestamp, a single-use nonce and the hash of its
-body. Numbers refuses a signature that does not verify, a timestamp more than a few minutes off, and
+request is signed over its method, path, query, a timestamp, a single-use nonce, the hash of its
+body, **the API user, the key's id and the environment it is meant for**, so a request captured in a
+rehearsal cannot be replayed at production. Numbers refuses a signature that does not verify, a timestamp more than a few minutes off, and
 a nonce it has already seen.
 
 What that buys: the secret never travels; a captured request cannot be replayed or altered; and
 nothing that would let someone call the API can be read out of Numbers' own database or backups.
+
+**Encrypted on the way.** The API is spoken over TLS, on the private network as anywhere: invoices
+carry personal data, and that network is shared with other machines.
+
+**A shadow says it is one.** A request sent for the rehearsal is marked as a shadow, the database
+Numbers runs on says whether it is a rehearsal's or production's, and Numbers refuses a request whose
+mark does not match. See [[migration#Rehearsal in production]].
 
 **Limited.** Each API user has a rate limit on writes and a looser one on reads, answered with
 `429`. Failed signatures are limited per source address.
@@ -236,6 +258,10 @@ nothing that would let someone call the API can be read out of Numbers' own data
 **Recorded.** Every call is in the audit log: which API user, which key, what it asked, what was
 answered. Never the request's personal data and never a signature. See
 [[access-control#What gets audited]].
+
+**Watched.** A stolen key could, within its limit, issue invoices and amend customers' data. A volume
+out of the ordinary raises an alert, and what was issued and corrected each day is in the digest the
+owner receives. See [[dashboard#The digest]].
 
 **Turnstile never applies here.** It is for the human forms.
 

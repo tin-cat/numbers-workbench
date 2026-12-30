@@ -137,7 +137,12 @@ workbook by email, copying files to the second bucket, a module's submission. Ea
 retry policy and an alert, and long work is a step that queues its next step, never a loop that
 holds a worker.
 
-The queue is a table in the same database, consumed by a worker. There is no message broker.
+The queue is a table in the same database, consumed by a worker: Symfony Messenger on its database
+transport, dispatched inside the transaction that causes the work. There is no message broker, and
+no queue written by hand.
+
+**A job carries ids, never data.** What it needs it reads when it runs, so no customer's name sits
+in a queue, a failed-jobs list or an error report.
 
 ## Rejecting is the safe default
 
@@ -149,8 +154,8 @@ Therefore:
   refusal, not 0% and not a crash.
 - Refuse a series the caller was not granted, one that is closed, and one whose starting point was
   never established.
-- Refuse when a rate that is needed (an exchange rate for the day) is not there, and say it is
-  temporary.
+- Refuse when no exchange rate at all is held for a currency, and say it is temporary. A day with
+  no published rate uses the most recent one, see [[money#Which rate]].
 
 Every refusal has a code the caller can act on. See [[api-contract#Answers]].
 
@@ -167,8 +172,8 @@ same scopes. See [[access-control]].
 ## Hexagonal, and where it earns its place
 
 The ports are real, each with an obvious test double: the file store, the PDF renderer, the document
-reader (the AI model), the exchange-rate source, the mailer, the gestor's workbook, and the
-compliance modules. The domain names nothing Spanish and nothing vendor-specific; adapters translate
+reader (the AI model), the exchange-rate source, the mailer, the accounts' exporters, the
+virus scanner, and the compliance modules. The domain names nothing Spanish and nothing vendor-specific; adapters translate
 at the edge. See [[naming]].
 
 ## Related

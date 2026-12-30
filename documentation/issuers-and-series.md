@@ -46,6 +46,29 @@ company issues. Each issuer therefore has its own rule set, and Litmind learns w
 is available from the quote, never from its own code. **CONFIRM with Victor** before the company
 issues its first invoice.
 
+### The invoice's design belongs to the issuer too
+
+- **Lorenzo Herrera Aznar's invoices keep today's design**, exactly: it is the document Litmind
+  produces now, and it must not change.
+- **Litmind Labs gets a design of its own** (owner, 2026-12-30). Its first invoice has no past to
+  match.
+- **A design can be changed by uploading a template** (owner, 2026-12-30). The upload shows **a
+  preview of real-looking invoices with it** (a short one, one that runs to a second page, a
+  correction, one in each language) so that whoever made the template sees whether it is right
+  before it is used. Each accepted template is a new version with a date from which it applies; an
+  old version is never edited, because an invoice is always rendered with the version it was issued
+  with. See [[file-storage#What is stored]].
+
+**To settle when it is built** what the template is. Two candidates: **a PDF used as the paper**
+(the letterhead, the footer, the page for what continues), over which Numbers sets the invoice's
+contents with a few settings for margins, typeface and colour; or **a word processor file with named
+fields**, which gives full freedom over the layout and needs a converter to PDF in the image. The
+first is simpler and exact; the second is what someone used to a word processor expects. After the
+cutover.
+
+An issuer also has **a colour**, which the window's frame carries. See
+[[interface#One issuer at a time]].
+
 ## Series
 
 A **series** is one numbering sequence. It belongs to exactly one issuer and never moves to another.

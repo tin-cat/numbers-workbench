@@ -1,11 +1,21 @@
-# The gestor export
+# Exports of the accounts
 
-An Excel workbook of the complete accounts of **one issuer**, in a format Victor integrates into
-his own systems.
+The accounts of **one issuer**, in the form whoever receives them needs.
 
-**The format is an external contract and does not change.** It is not ours to improve. Any change to
-the layout, the sheet names, the column order, the headers or the cell types can break his
-integration silently.
+## Exporters
+
+**An exporter is a format** (owner, 2026-12-30): it takes an issuer's invoices and expenses and
+produces a file. There can be several, each an adapter behind one port, and **whoever runs an
+export chooses among those available**. Adding one touches nothing else.
+
+The first, and the only one at the start, is **Victor's workbook**, described below and built to
+fit exactly what their systems read. Its format is an external contract and does not change: any
+change to the layout, the sheet names, the column order, the headers or the cell types can break
+their integration silently. A different need is a different exporter, never an edit to this one.
+
+**Victor is a user of Numbers** ([[access-control#The gestor is a user]]): they sign in, choose the
+exporter and download the file themselves, and with it, if they want, **the documents of the
+period**: every expense's document and every invoice's PDF, named as they ask, in one download.
 
 ## One workbook per issuer
 
@@ -92,11 +102,15 @@ compared against the old system's real export **once, by hand, during migration 
 
 ## Delivery
 
-Two ways out, both wanted:
+Two ways out:
 
-- **Download**, always available. Email delivery fails quietly more often than a download does, so
-  this is the fallback that must never not work.
-- **Send to the gestor by email**, on an explicit button.
+- **Download**, always available, by whoever holds `exports.run` for the issuer, the gestor
+  included. This is the ordinary route: nothing with every customer's name in it travels by email.
+- **Send to the gestor by email**, on an explicit button, for when that is what is wanted.
+
+**An export is not kept as a file.** What is recorded is that it was made: the exporter, the issuer,
+who asked, when, the recipient if it was sent, and the file's hash. See
+[[file-storage#What is stored]].
 
 Constraints on the email path, because it sends client names and fiscal ids to an external address:
 

@@ -8,17 +8,20 @@ The existing systems get this wrong in both directions: old Numbers stores money
 precision, about seven significant digits), Litmind as `double`. Neither can represent a decimal
 amount exactly, and both accumulate error under arithmetic.
 
-Numbers v2 stores money as an **integer of minor units plus an explicit scale**, wrapped in value
-objects, and never converts to a floating point type at any point in its life. That includes the
-API, see [[#Money on the wire]].
+Numbers v2 holds money in **exact decimals** and never converts to a floating point type at any
+point in its life. That includes the API, see [[#Money on the wire]].
+
+- **In the database: `DECIMAL(18,4)`**, which is exact, with the currency in a column beside it
+  (owner, 2026-12-30). Sums and comparisons in SQL are then exact and need no care about scales.
+- **In the code: value objects built on an established decimal library** (brick/math). No decimal
+  arithmetic is written by hand.
 
 ## The value objects
 
 **`Currency`.** An ISO 4217 code and its natural scale (EUR 2, JPY 0). A small closed set,
 immutable, comparable by identity.
 
-**`Amount`.** A scaled integer with no currency: an integer of minor units plus a scale. This is the
-decimal type, used for amounts, percentages and rates.
+**`Amount`.** An exact decimal with no currency, used for amounts, percentages and rates.
 
 **`Money`.** An `Amount` and a `Currency` together. Every monetary field on an invoice is one of
 these.
@@ -38,13 +41,8 @@ Currency scale is not enough on its own. Litmind's existing data carries amounts
 `invoices::create()` rounds to **four** decimal places throughout. Line-level amounts genuinely need
 more precision than the currency's two.
 
-So scale is stored explicitly alongside the integer rather than derived from the currency:
-
-| Field | Type | Example |
-|---|---|---|
-| `amount_minor` | `BIGINT` | `39490` |
-| `scale` | `SMALLINT` | `4` |
-| `currency` | `CHAR(3)` | `EUR` |
+The database keeps four decimals for every figure. How many of them an invoice **uses** is a rule of
+its issuer, not a column:
 
 **An invoice's figures carry four decimals in the personal issuer's series, as Litmind's always
 have**, and are shown with the currency's two. The number of decimals belongs to an issuer's rule
@@ -53,7 +51,8 @@ set, so the company's series can carry two from their first invoice. See
 
 ## Currencies
 
-**EUR and USD** for now. Both are already live: of Litmind's 58,807 invoices, 58,649 are EUR and
+**EUR, USD and GBP.** Invoices are issued in EUR and USD; expenses also arrive in GBP, as old
+Numbers has today. EUR and USD invoices are both already live: of Litmind's 58,807 invoices, 58,649 are EUR and
 **111 are USD**, issued continuously between 2019-05-06 and 2025-12-29. USD is not hypothetical and
 cannot be treated as a future feature.
 
@@ -78,23 +77,26 @@ This is not tidiness. A figure in euros drawn in 2030 from a rate fetched in 203
 what was reported in 2026, and once a compliance module hashes the amounts, a re-derived rate is a
 broken record.
 
-Store: the rate as an exact decimal at high scale, the rate date, and the source that published it.
+Store: the rate as an exact decimal at high scale, **the date of the rate**, and the source that
+published it.
 
 **CONFIRM** which rate applies: the usual answer is the reference rate published by the Banco de
 España or the ECB for the day of the sale, but Victor should say.
 
-### Rate availability must never block issuance, and never be guessed
+### Which rate
 
-Fetching a rate from an external service at issuance time would put an outside dependency in the
-middle of the one operation that must not fail unpredictably.
+**The most recent rate published on or before the day** (owner, 2026-12-30). No rate is published at
+weekends or on holidays, so a sale on a Saturday uses Friday's.
 
-So: rates are **cached locally and refreshed on a schedule**, and issuance reads only from the local
-store. If no rate is available for the date required, Numbers v2 **refuses to issue** rather than
-using yesterday's, or the nearest, or a default. Consistent with
-[[architecture#Rejecting is the safe default]]: an invoice with a guessed rate is wrong forever.
+**The date of the rate used is always recorded and always shown**, on every invoice, expense,
+balance or figure a rate was applied to, whether or not it is the same day: wherever a converted
+amount appears, the rate and its date appear with it.
 
-A missing rate raises an alert, not a fallback, and the caller is told it is temporary: the same
-request succeeds once the rate is there. See [[api-contract#Answers]].
+Rates are **cached locally and refreshed on a schedule**; issuance reads only from the local store
+and never waits on an outside service. A rate that has not been refreshed for several days raises an
+alert, because it means the fetching has stopped, and the invoices keep being issued with the last
+rate held and its date. Only when **no rate at all** is held for a currency does Numbers refuse, and
+say it is temporary. See [[api-contract#Answers]].
 
 ### Order of operations
 
@@ -145,7 +147,7 @@ its constructor, that
 taxableBase + vat - withholding == total
 ```
 
-exactly, as integers, and refuses to exist otherwise. Rounding errors are invisible until they break
+exactly, and refuses to exist otherwise. Rounding errors are invisible until they break
 this, so make it impossible to construct a breakdown that does.
 
 Imported invoices are the one exception, and a bounded one: Litmind rounded each figure on its own,
@@ -163,9 +165,9 @@ rule holds for anything persisted as JSON and for anything sent to a chart.
 
 ## Migration conversion
 
-Converting old Numbers' `float` and Litmind's `double` into integer minor units is a place to be
-careful. A stored float of `3.949` may actually be `3.94899999...`, and a direct cast to integer
-truncates it to `3948`.
+Converting old Numbers' `float` and Litmind's `double` into exact decimals is a place to be
+careful. A stored float of `3.949` may actually be `3.94899999...`, and a careless conversion
+truncates it to `3.9489`.
 
 **Convert through the decimal string representation** (`printf("%.4f")` or the database's own
 `CAST(... AS DECIMAL(18,4))`), never by multiplying the float and casting.

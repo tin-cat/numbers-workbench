@@ -32,7 +32,8 @@ work produces images, manifests, runbooks and exact commands; the owner runs the
 | Workload | Replicas | What it does |
 |---|---|---|
 | Web | 2 | The web interface and the API. Two for rolling deploys with no downtime, not for throughput |
-| Worker | 1, restarted by the cluster | Consumes the queue: PDFs, scans, email, file copies. Jobs are claimed with a lock in the database, so a second worker is safe when wanted |
+| Worker | 1, restarted by the cluster | Consumes the queue: PDFs, scans, file conversions, email, file copies. Jobs are claimed with a lock in the database, so a second worker is safe when wanted |
+| Virus scanner | 1 | An open source scanner the worker hands every uploaded file to. It holds no secret. See [[file-storage#How a file is kept honest]] |
 | Scheduled jobs | CronJobs | Exchange rates, retention, the sweeper that ends anything left open, backups and their checks |
 | Database | 1, on a persistent volume | MariaDB, Numbers' own. See [[#The database is Numbers' own]] |
 
@@ -45,8 +46,8 @@ issuances. **Do not autoscale the issuance path.**
 
 | Door | Reachable from | How |
 |---|---|---|
-| **Web interface** | The internet, behind Cloudflare | The cluster's public entry, TLS, Turnstile on every form |
-| **API** | Only the hosts of the applications allowed to call it, over the private network | A service with no public address, plus a network policy naming who may connect |
+| **Web interface** | The internet, **only through Cloudflare** | The cluster's public entry, TLS, accepting only requests Cloudflare authenticates, so it cannot be reached around it. Turnstile on sign-in and recovery |
+| **API** | Only the hosts of the applications allowed to call it, over the private network | A service with no public address, spoken over TLS, plus a network policy naming who may connect |
 
 Litmind's web servers are machines on the same private network as the cluster, so the API never
 leaves it. **To settle with the owner when the manifests are written**: the exact way a machine
@@ -58,6 +59,25 @@ The web interface's address is **chosen once**: passkeys belong to the address t
 changing it later means every person enrols again. See [[access-control#Passkeys]]. Old Numbers
 answers at `numbers.tin.cat` today; whether v2 takes that name at cutover or a new one from the
 start is the owner's choice, made before the first passkey is enrolled.
+
+### What Numbers may call
+
+Everything is refused by default, in and out of the namespace. Numbers may connect to the bucket and
+its second copy, the document reader, the mail sender, the breach check for passwords, Sentry, the
+exchange-rate source, Turnstile and the payment processors whose balances it reads, and to nothing
+else.
+
+### Images and dependencies
+
+Lock files for every dependency, an audit of known vulnerabilities inside the one command that runs
+every check, images named by digest, and containers that do not run as root, on a file system they
+cannot write.
+
+### Schema changes
+
+Two web replicas are replaced one at a time, so old code and new code run together for a moment.
+**Every schema change adds first and removes in a later release**: a column the old code does not
+know about, never one it needs taken away.
 
 ## The database is Numbers' own
 
@@ -82,6 +102,21 @@ What follows from running the database in the cluster:
 - **An upgrade of MariaDB is a planned step with a backup before it**, never a side effect of a
   redeploy: the image version is pinned.
 
+### The database's accounts
+
+"No delete" and "append-only" are not left to the application alone:
+
+| Account | May |
+|---|---|
+| The application's | Read and write, **with no DELETE on invoices, their lines, their corrections or the audit log, and no UPDATE on the audit log** |
+| The retention job's | What minimising and anonymising need, and nothing else |
+| The migrations' | Change the schema. Used by the deploy step only |
+
+**Every database says what it is**: production's, or a rehearsal's. Numbers shows it in the window's
+frame and refuses a request marked for the other kind. See [[migration#Rehearsal in production]].
+
+The volume is encrypted at rest.
+
 ## Durability
 
 The threat is the partial write, not disk failure. Everything commits in one transaction, with an
@@ -95,9 +130,14 @@ In order of what actually matters:
    continuously. A day lost is a day of invoices whose numbers customers already hold.
 2. **Somewhere a mistake cannot reach.** Database backups and the files' second copy live outside
    the cluster and outside the main bucket, under credentials the application does not hold.
-3. **Files as well as rows.** R2 has no versioning: an invoice PDF can be rendered again, a
+   **Backups are encrypted to a public key before they leave**; the private half is the owner's, so
+   the cluster can write a backup and cannot read one.
+3. **For a stated time.** A backup holds what retention has since erased, so rolling backups are
+   kept for a fixed period, set with the retention periods, and no longer. See
+   [[data-retention#Backups]].
+4. **Files as well as rows.** R2 has no versioning: an invoice PDF can be rendered again, a
    photographed expense cannot. See [[file-storage#The second copy]].
-4. **Restore drills, performed and timed.** A backup that has never been restored is a hypothesis. A
+5. **Restore drills, performed and timed.** A backup that has never been restored is a hypothesis. A
    drill restores the database to a moment, restores the files, and opens an invoice and an expense
    document.
 
@@ -111,7 +151,7 @@ error message.
 | Secret | What its loss means |
 |---|---|
 | The database credentials | The books |
-| The R2 token, and our encryption key for the files | The documents. Losing the key loses every file: a copy lives outside the cluster |
+| The R2 token | The documents |
 | The application secret that signs sessions and links | Sessions can be forged |
 | The AI provider's key | Cost, and whatever is sent for reading |
 | The mail and Turnstile credentials | |
@@ -125,7 +165,9 @@ secrets, or at minimum confirm etcd is encrypted at rest.
 
 ## Watching it
 
-- **Sentry**, the owner's organisation on sentry.io, as its own project.
+- **Sentry**, the owner's organisation on sentry.io, as its own project. It is sent no personal
+  data: none by default, no request body, and a scrubber with a test of its own for names, tax ids
+  and emails in a message.
 - **Metrics** for the cluster's existing Prometheus: the queue's depth and its oldest job, refusals
   by code, failed deliveries, files that failed their hash check.
 - **Alerts that a person sees**: a job older than an hour, any refusal a caller cannot fix by

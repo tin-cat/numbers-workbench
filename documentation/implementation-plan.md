@@ -64,8 +64,9 @@ Nothing here is code. Each item says what it gates.
 ### For the owner
 
 Settled on 2026-12-30: the database is MariaDB, Numbers' own, in its own deployment
-([[deployment#The database is Numbers' own]]), and files are encrypted with a key of ours
-([[file-storage#Our own key]]).
+([[deployment#The database is Numbers' own]]), and files rely on R2's own encryption, with no key
+of ours ([[file-storage#Where]]). The review of that day and what was decided from it are in
+[[review-2026-12-30]].
 
 | Decision | Recommendation | Gates |
 |---|---|---|
@@ -86,8 +87,10 @@ Settled on 2026-12-30: the database is MariaDB, Numbers' own, in its own deploym
   thirty days. See [[expenses#Reading]].
 - **Turnstile** keys for the web interface's address, and **what sends Numbers' email**.
 - **A Sentry project.**
-- **A backup of old Numbers**, handed over for the development machine. Litmind's invoice tables are
-  already there, in Litmind's development database.
+- **A pseudonymised copy of old Numbers and of Litmind's invoice tables** for the development
+  machine, made by a script the owner runs on a backup. The real backups are used only for the
+  rehearsals of the import. See [[migration#Real data on the development machine]].
+- **A read-only key for Stripe's and PayPal's balances**, when that part is built.
 - **A set of real expense documents** to measure the reader on. See
   [[expenses#Measured before it is trusted]].
 - **How a machine outside the cluster reaches a service inside it** on the private network, so that
@@ -110,6 +113,10 @@ Only the first two gate anything before the company issues its first invoice.
 6. Whether the Canary Islands' and Ceuta and Melilla's consumers should be charged what they are
    charged today. See [[tax-determination#Under Verifactu: the six rows]].
 7. How Apple and Google are to be invoiced, when it is known.
+8. **Expenses with two VAT rates, and purchases with no VAT charged** (another EU country, outside
+   the EU): what the export should carry for each. See [[expenses#What an expense is]].
+9. **Which published exchange rate** (the ECB's, the Banco de España's). The rule is settled: the
+   most recent on or before the day, with its date shown. See [[money#Which rate]].
 
 The questions about classification codes, simplified invoices and correction types belong to the
 Verifactu stage. See [[verifactu#Open for that stage]].
@@ -132,17 +139,18 @@ Symfony, the WebAuthn library, R2's S3 interface, the Claude API and its PHP SDK
 In order, each step tested before the next is built on it:
 
 1. **The project.** The repository's standard layout (the `new-project-setup` skill); its
-   `CLAUDE.md`, with the mechanism this project meets each security and reliability principle with;
-   the development stack (PHP, the database, a mail catcher, a local S3-compatible store); the
-   hexagonal layout; php-cs-fixer and static analysis; one command that runs every check.
-2. **Money.** The value objects, tests first. See [[money]].
+   `CLAUDE.md`, with the mechanism this project meets each security and reliability principle with
+   and **the rules of [[code-rules]], each with the check that enforces it**; the development stack
+   (PHP, the database, a mail catcher, a local S3-compatible store, the virus scanner); the
+   hexagonal layout; php-cs-fixer, static analysis and the architecture tests; one command that runs
+   every check.
+2. **Money.** The value objects, on an established decimal library, tests first. See [[money]].
 3. **Issuers and series.** Identity versions, formats, counters, starting points, states. **The
    concurrency test comes here**: many issuances at once, no repeated number and no gap, before
    anything is built on it. See [[issuers-and-series]].
-4. **The window.** First the library, Tabbydock, in its own repository: written from Litmind's admin shell and
-   generalised, with its tests, its documentation and its examples. Then Numbers' side of it: the
-   rail's menu, the commands, the stored layouts. Every later screen is built inside it. See
-   [[interface#Our own library, in its own repository, open source]].
+4. **Screens with no window yet.** Tabbydock is being written in a working session of its own
+   (owner, 2026-12-30), beside this one. Every screen works as an ordinary page, so the steps below
+   do not wait for it; the window goes around them at step 14.
 5. **People.** Password, passkey, recovery codes, the break-glass command, Turnstile, permissions,
    grants and scopes, the audit log. Early, because every screen after it sits behind it. See
    [[access-control]].
@@ -162,9 +170,13 @@ In order, each step tested before the next is built on it:
     signals, recorded.
 13. **The module port.** The port and its seven points, with a test module that proves each point
     is called where [[compliance-modules#Where a module takes part]] says. No real module.
-14. **The invoices screens.** Every invoice of every series, searched and paged; the hand-made
-    invoice; the invoice a third party numbered.
-15. **Watching it.** Sentry, the metrics, the alerts.
+14. **The window, and the invoices screens.** Numbers' side of Tabbydock, once its first version is
+    there: the rail's menu, the commands, the stored layouts, the issuer in every address and its
+    colour. Then every invoice of every series, searched and paged; the hand-made invoice; the
+    invoice a third party numbered. See
+    [[interface#Our own library, in its own repository, open source]].
+15. **Watching it.** Sentry with nothing personal sent, the metrics, the alerts, the health screen
+    and the digest. See [[dashboard#Health]].
 
 ### Exit: a checklist the owner runs by hand
 
@@ -185,17 +197,21 @@ In order, each step tested before the next is built on it:
 
 ## Phase 2: Numbers v2, the back office
 
-1. **Providers**, with their per-issuer defaults. See [[expenses#Providers]].
-2. **Expenses**, with their document stored as one PDF, and the editing rules. See [[expenses]].
-3. **Financial balances and annotations.**
-4. **Exchange rates**, fetched on a schedule, never at issuance. See [[money]].
-5. **The workbook**, one per issuer, pinned by its synthetic golden file. See [[gestor-export]].
-6. **Statistics**, per issuer. See [[dashboard]].
-7. **Retention**: the job that minimises and anonymises on the fiscal clock. See [[data-retention]].
-8. **The second copy** of the files, and the backup checks.
-9. **The scanner**: capture, the queue, the reader behind its port, the checks that decide what is
-   filled in, and the measurement on real documents. See [[expenses#Scanning]].
-10. **People and API users screens**, and the audit viewer.
+1. **Providers**, with their per-issuer defaults and their usual category. See
+   [[expenses#Providers]].
+2. **Expenses**, with their document stored as one PDF, checked for viruses, their category, lines
+   per rate, and the editing rules. See [[expenses]].
+3. **Closing a period.** See [[expenses#Closed periods]].
+4. **Financial balances and annotations.**
+5. **Exchange rates**, fetched on a schedule, never at issuance, each with its date. See [[money]].
+6. **Exports**: the port, Victor's workbook as the first exporter, pinned by its synthetic golden
+   file, and the download of a period's documents. See [[gestor-export]].
+7. **Statistics**, per issuer, and the quarter. See [[dashboard]].
+8. **Retention**: the job that minimises and anonymises on the fiscal clock. See [[data-retention]].
+9. **The second copy** of the files, and the backup checks.
+10. **The scanner**: capture, the queue, the reader behind its port, the checks that decide what is
+    filled in, the review mode, and the measurement on real documents. See [[expenses#Scanning]].
+11. **People and API users screens**, the gestor's user, and the audit viewer.
 
 Everything but the scanner is needed at the cutover, because old Numbers stops taking entries that
 day. **The scanner may follow the cutover**: without it an expense is typed in, as today.
@@ -254,7 +270,7 @@ The owner's hand throughout. The plan supplies the image, the manifests and the 
 
 1. The `numbers` namespace, its secrets, its network policy.
 2. The database, on its volume, with point-in-time recovery to a place outside the cluster switched
-   on and checked. A copy of the files' encryption key with the owner.
+   on and checked, encrypted to a key whose private half is the owner's.
 3. The production bucket and its rules; the second copy's destination.
 4. The web workload, the worker, the scheduled jobs.
 5. The public entry for the web interface; the private service for the API.
@@ -318,6 +334,9 @@ In this order where there is one:
 - **Before 30 June 2027**: the retention job has taken over Litmind's batch of that day. See
   [[litmind-integration#Retention]].
 - **The scanner**, if it did not make the cutover.
+- **What was accepted on 2026-12-30 for after the cutover**: expected expenses, balances read from
+  Stripe and PayPal, the company's own invoice design and templates by upload, further exporters as
+  they are asked for.
 - **Litmind's admin onto Tabbydock**, as a piece of work of its own.
 - **The company.** Its series are created ahead of time; the change itself is one setting in Litmind,
   on the owner's word. See [[issuers-and-series#The day Litmind's invoices become the company's]].

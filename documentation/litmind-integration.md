@@ -44,6 +44,11 @@ answer exactly as [[api-contract#Answers]] says:
 The idempotency key is the payment's identity: the Stripe invoice id, the PayPal transaction id, the
 refund id. See [[api-contract#Idempotency]].
 
+**A request has two parts.** The commercial fact (who bought, what, for how much, when, the
+payment's references) stays. **What is carried for Numbers alone, the customer's invoicing data, is
+erased from the row once Numbers has answered**: otherwise the table of requests would be the local
+copy of fiscal identities this design forbids.
+
 A **reconciliation job** checks every day that each payment has exactly one issued request and each
 refund exactly one correction, and that what was invoiced is what was charged. It is the only thing
 that catches a whole class of silent divergence.
@@ -120,7 +125,7 @@ button go. `setAsMemberData()`, which writes the member's own invoicing data, st
 
 | Place | After |
 |---|---|
-| The member's list, page and PDF (`/payments`, `/invoice/...`) | Asked from Numbers at that moment, by the member's reference. An honest "not available right now" when Numbers cannot be reached |
+| The member's list, page and PDF (`/payments`, `/invoice/...`) | Asked from Numbers at that moment, by the member's reference, **also when asking for one invoice by its id**: Numbers answers "not found" for an id that is not that member's. An honest "not available right now" when Numbers cannot be reached |
 | Old links by local id (`/invoice/<id>`) | Resolved through the reference Numbers keeps for each migrated invoice |
 | The invoice email | Sent by Litmind after issuing; the PDF is fetched from Numbers when the email is sent, and "not ready yet" is a retry, not a failure |
 | The admin's member page: the member's invoices, the PDF, the refund screen | Asked from Numbers |

@@ -179,13 +179,15 @@ See [[migration#Two sources, and what each is for]].
 
 ---
 
-## 13. Money is an integer of minor units plus an explicit scale
+## 13. Money is an exact decimal, never a float
 
 **Decided.** Never a float, never a double, nowhere, including on the wire. `Money`, `Currency` and
 `Amount` value objects, immutable, with no operation that rounds implicitly, and a `TaxBreakdown`
 that refuses to exist unless `taxableBase + vat - withholding == total` exactly.
 
-Scale is stored explicitly, because the existing data carries four decimal places, not two.
+**Revised (owner, 2026-12-30):** stored as `DECIMAL(18,4)`, which is exact, and computed with an
+established decimal library, where it was first an integer of minor units with a scale beside it.
+How many decimals an invoice uses is its issuer's rule.
 
 Full detail in [[money]].
 
@@ -231,8 +233,9 @@ Full detail in [[gestor-export]].
 
 The parts that matter are what surrounds the currency field: the exchange rate is **captured at
 issuance and stored permanently**, rates are fetched on a schedule so issuance never waits on an
-outside service, a missing rate is a **refusal to issue** rather than a guess, and a correction uses
-the rate of the invoice it corrects. See decision 34 and [[money#Currencies]].
+outside service, and a correction uses the rate of the invoice it corrects. **Revised (owner,
+2026-12-30):** a day with no published rate uses the most recent one, and the date of the rate used
+is recorded and shown wherever a rate was applied; only a currency with no rate at all is refused. See decision 34 and [[money#Currencies]].
 
 ---
 
@@ -340,11 +343,15 @@ Full detail in [[access-control#Passkeys]].
 
 ---
 
-## 23. Cloudflare Turnstile on every form, sign-in included
+## 23. Cloudflare Turnstile on the forms a stranger can reach
 
 **Decided.** The content security policy explicitly allows `challenges.cloudflare.com` for script
 and frame, and the behaviour when Cloudflare cannot be reached is configured rather than accidental:
 it fails closed (decision 26).
+
+**Revised (owner, 2026-12-30):** not on the forms of someone already signed in, where it was first
+on every form. There a token and a passkey already do the work, and failing closed would make every
+save depend on Cloudflare.
 
 Never on the API.
 
@@ -680,8 +687,10 @@ Rules are data per issuer: a company's invoices carry no IRPF withholding (to co
 
 **Decided (owner, 2026-12-30).** Invoice PDFs are stored when issued; expense documents when
 entered. One bucket per environment in the EU jurisdiction, no public access, a token limited to the
-bucket, **every object encrypted with a key of ours**, a hash checked on every read, and a second
+bucket, encrypted by R2 itself, a hash checked on every read, and a second
 copy elsewhere because R2 keeps no versions.
+
+**Revised (owner, 2026-12-30):** no key of ours. Files rely on R2's own encryption.
 
 See [[file-storage]].
 
@@ -782,6 +791,51 @@ solves, and leaves everything else to write anyway.
 to use the same one.
 
 See [[interface#Our own library, in its own repository, open source]].
+
+---
+
+## 58. What was decided from the review of 2026-12-30
+
+**Decided (owner, 2026-12-30)**, on [[review-2026-12-30]]. Each is written where it belongs.
+
+- **Files rely on R2's own encryption**; no key of ours (revises 49). See [[file-storage#Where]].
+- **Uploaded files are checked for viruses** and converted in the worker, with limits. A separate,
+  secret-less workload for the conversion was proposed and judged too much. See
+  [[file-storage#How a file is kept honest]].
+- **The PDF is made with an open source library.** Restricting the renderer beyond that was judged
+  too much.
+- **The issuer is part of every address**, never of the session. See
+  [[interface#One issuer at a time]].
+- **Turnstile only where a stranger can reach** (revises 23).
+- **A day with no exchange rate uses the most recent one, and the date of the rate is always shown**
+  (revises 16). See [[money#Which rate]].
+- **The invoice's date is the moment Numbers issues it.** See [[api-contract#Issuing]].
+- **Money is `DECIMAL(18,4)` and an established decimal library** (revises 13).
+- **Periods are closed.** See [[expenses#Closed periods]].
+- **Tabbydock is built in a session of its own, beside Numbers' core.** See [[implementation-plan]].
+- **Everything else the review proposed about leaks, security and construction is accepted**: the
+  store of repeated requests keeps no answer; Litmind's request rows drop the customer's data once
+  answered; exports are not kept as files; backups have a period and are encrypted to the owner's
+  key; development works on a pseudonymised copy; nothing personal in Sentry, jobs or addresses;
+  reading one invoice takes the customer's reference; ids that cannot be guessed; TLS and a wider
+  signature on the API; a database that says what it is; a database account that cannot delete;
+  default deny on the network; the queue on Symfony Messenger; and the rules in [[code-rules]].
+
+---
+
+## 59. What Numbers gains beyond old Numbers
+
+**Decided (owner, 2026-12-30).** A review mode for entering many expenses, a health screen, the
+quarter with its closing checklist, expected expenses, categories, a colour per issuer, a digest by
+email, balances read from Stripe and PayPal, and a design of its own for the company's invoices,
+changeable by uploading a template that is previewed before it is used.
+
+**The gestor is a user**, and **exports are pluggable**: Victor's workbook is the first exporter,
+others can be added, and whoever exports chooses. See [[gestor-export#Exporters]].
+
+For Tabbydock: everything by keyboard with proper accessibility, tabs that sleep, and tabs in their
+own window that come back. **Rejected for it**: coloured drop zones (it stays visually quiet) and
+layouts shown as miniatures.
 
 ---
 

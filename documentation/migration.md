@@ -149,6 +149,12 @@ sent to production Numbers v2, which runs for this period on a **rehearsal datab
 bucket**, loaded first with an import of fresh backups. Nothing issued there is delivered to anyone,
 and with no compliance module enabled nothing leaves Numbers.
 
+Three guards keep the rehearsal and the real thing apart. The rehearsal database **says it is a
+rehearsal's**, every request Litmind sends for it **is marked as a shadow**, and Numbers refuses a
+request whose mark does not match its database: a wrong setting on either side stops, and issues
+nothing. The rehearsal bucket has **no lock**, so it can be dropped. And the comparison report names
+invoices by id and field, never by what a customer's name or tax id is.
+
 Loading the import first does two things: it rehearses the import on the real machines, and it lets
 the refund of an old sale find the invoice it corrects.
 
@@ -198,6 +204,25 @@ After it, Litmind's local path is kept, switched off, for a month. Going back me
 again **with the numbers Numbers reached**, and bringing the invoices Numbers issued in between back
 into Litmind's tables. It is possible and it is unpleasant, so the rehearsal exists to make it
 unnecessary. After that month the local path is removed and everything is fixed forward.
+
+## Real data on the development machine
+
+The development machine is where the code is written, by people and by AI agents whose working
+transcripts leave it. So it does not hold the customers:
+
+- **The build works on a pseudonymised copy**, made by a script the owner runs on a backup: every
+  name, tax id, address, email and phone replaced, every figure, date, code and relation kept.
+- **Real data is loaded only for the rehearsals of the import**, into a schema that is dropped after
+  each, and the report that comes out names rows, not people.
+- **The scanner's test set** is real documents sent to the reader knowingly. It lives outside every
+  repository and outside the directories agents work in.
+
+## What is kept of the cutover
+
+The two final backups are the record of what was imported, and they hold every customer, including
+those already anonymised in Litmind. They are **sealed offline, with a date**, and deleted when the
+retention period of the last invoice in them has passed. The same question for old Numbers itself is
+below.
 
 ## Old Numbers is frozen, not decommissioned
 

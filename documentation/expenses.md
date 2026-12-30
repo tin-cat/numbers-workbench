@@ -16,16 +16,41 @@ an admin. See [[access-control#Editing expenses]].
 | Date | The invoice's date |
 | Invoice code | The provider's own number for it |
 | Description, notes | |
-| Currency | EUR, USD or GBP, as old Numbers has today |
+| Currency | EUR, USD or GBP, as old Numbers has today. Wherever a foreign amount is shown in euros, the rate and **the date of the rate** are shown with it, see [[money#Which rate]] |
+| Category | What the spending is for. Defaults from the provider. See [[#Categories]] |
+| Kind of operation | Ordinary, or one where the provider charged no VAT and it is ours to account for (a purchase from another EU country or from outside). **To ask Victor** what the export should carry for these |
 | Base, VAT, withholding, total | [[money]] rules: never a float, and `base + VAT - withholding = total` exactly |
 | Deductible percentage | Defaults from the provider, per issuer. The workbook carries the deductible portion only |
 | Document | The provider's invoice itself, as one PDF. See [[#The document]] |
 | Entered by, and when | What the edit permission reads |
 
-One breakdown per expense, as today: an invoice with two VAT rates is entered by its totals.
+One breakdown per expense is the ordinary case, as today. An invoice with two VAT rates **can be
+entered with a line per rate**, so each rate's base and VAT are known; its totals are their sum.
+**To ask Victor** whether the export should then carry one row or one per rate.
 
 **The same provider and invoice code twice, for one issuer, is flagged** before saving, and saving
 it anyway is a deliberate second step.
+
+## Closed periods
+
+Once a quarter's accounts have gone to the gestor, its figures are in a tax return. **Closing a
+period** (owner, 2026-12-30) makes its expenses and its hand-made invoices read-only: nothing in it
+is edited, deleted or added until someone holding `periods.close` reopens it, and both acts are in
+the audit log. A period is an issuer's quarter. Invoices issued through the API are immutable
+anyway and are not affected.
+
+## Categories
+
+A short list of what money is spent on (hosting, software, professional services, travel...), kept
+per installation and edited by an admin. A provider has a usual category and an expense takes it
+unless told otherwise. Spending is then drawn by category on the dashboard. Categories are ours:
+the gestor's export does not change because of them.
+
+## Expected expenses
+
+Numbers notices which providers invoice every month or every quarter, and **says which of them has
+no expense yet for the period**: on the dashboard, and in the checklist that closes a quarter.
+It is a reminder, never an entry.
 
 ## Providers
 
@@ -93,6 +118,13 @@ sent to that model for thirty days**, and Anthropic is already on the owner's pr
 which this use is added. When the code is written, read the current API documentation for the
 model, the input limits and the schema rules rather than this paragraph.
 
+### Review mode
+
+For the day there are twenty invoices to enter (owner, 2026-12-30): drop them all at once, each
+becomes a scan, and one screen goes through them in turn with the document on one side and the form
+on the other. Enter confirms and brings the next; a key skips one for later. What is left to review
+is a count in the window's frame.
+
 ### Only what can be trusted is filled in
 
 A model's own sense of how sure it is cannot be relied on. So nothing the model returns is trusted
@@ -157,6 +189,11 @@ real documents and never enter a repository.
 Old Numbers keeps a manual record of account balances over time (Stripe, PayPal, two banks, cash)
 and a few dated notes for its charts. Both are kept, and balances become per issuer: an account
 belongs to an issuer.
+
+**Stripe's and PayPal's balances are read, not typed** (owner, 2026-12-30): a scheduled job asks
+each for the balance of the issuer's account with a key that can only read, and records it with its
+date. Banks and cash stay typed. That key is the only thing of a payment processor Numbers holds, it
+cannot move money, and it is one more secret in [[deployment#Secrets]]. After the cutover.
 
 ## Related
 

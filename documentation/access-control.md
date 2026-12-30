@@ -59,15 +59,20 @@ There is one admin. If their devices are lost, **nobody can open the system that
 - **Recovery codes**, generated at enrolment, shown once, stored hashed like passwords. Each works
   once, in place of the passkey step, and the interface shows how many are left.
 - **A break-glass console command** on the server that clears a person's passkeys so they can enrol
-  again. Shell access is already the highest privilege anyone has, so it adds no attack surface.
+  again, and sets a new password when that is what was lost. Shell access is already the highest privilege anyone has, so it adds no attack surface.
   Every use is in the audit log.
 
 ### The rest of the sign-in path
 
-- **Cloudflare Turnstile on every form**, sign-in included. See [[#Turnstile]].
+- **Cloudflare Turnstile on the forms a stranger can reach**: sign-in and recovery. See
+  [[#Turnstile]].
 - **Throttling**, per account and per address, on the password step, the passkey step and the
-  recovery codes alike.
+  recovery codes alike. **It delays and never locks**: a stranger guessing at `lorenzo` must not be
+  able to keep `lorenzo` out.
 - **Session cookies** `secure`, `httponly`, `samesite=lax`, with the session regenerated at sign-in.
+- **A session ends** after a time with no use, and in any case after a longest length, both stated
+  in the configuration. A person sees their open sessions and can end any of them.
+- **A sign-in from a device not seen before sends that person an email.**
 - **A token on every form**, checked on the server, and nothing changes on a GET.
 - **Nonce-based CSP** with no inline scripts.
 - **Asking again** before anything that can expose or replace a secret, let someone in, or lose
@@ -76,19 +81,22 @@ There is one admin. If their devices are lost, **nobody can open the system that
 
 ## Turnstile
 
-**Cloudflare Turnstile on every form, including sign-in.**
+**Cloudflare Turnstile on the forms a stranger can reach: sign-in and recovery. Not on the forms of
+someone already signed in** (owner, 2026-12-30, revising 2026-09-06). Inside a session a token on
+every form and a passkey for what matters already do the work, and a challenge there would make
+every save depend on Cloudflare.
 
 **Content Security Policy.** Turnstile loads a script and an iframe from
-`challenges.cloudflare.com`, so the policy has to allow both explicitly. Write it down before the
-first deploy.
+`challenges.cloudflare.com`, so the policy has to allow both explicitly, on those pages. Write it
+down before the first deploy.
 
-**Decided (owner, 2026-09-06): fail closed, everywhere.** If the challenge cannot be verified, the
-submission is refused and the person is told why, with the form's contents preserved.
+**Decided (owner, 2026-09-06): fail closed.** If the challenge cannot be verified, the submission is
+refused and the person is told why, with the form's contents preserved.
 
 That makes every sign-in depend on Cloudflare. So there is one emergency lever: **an environment
 flag that disables Turnstile**, taking effect on a deploy or a restart. Setting it needs shell or
 deploy access, which is already the highest privilege. It is off by default, loudly visible in the
-interface while on, and every request served while it is set gets an audit entry.
+interface while on, and every sign-in served while it is set gets an audit entry.
 
 ## Permissions
 
@@ -111,7 +119,8 @@ who can do what. The same list serves people and API users.
 | `providers.write` | Add, edit and merge providers |
 | `balances.read`, `balances.write` | See and record the financial balances |
 | `statistics.read` | The dashboard. See [[dashboard]] |
-| `exports.run` | Generate the gestor's workbook and send it |
+| `exports.run` | Generate an export of the accounts, download it and send it |
+| `periods.close` | Close a period, and reopen one |
 | `audit.read` | Read the audit log |
 
 `admin` is special: it is not stored as the full set, it short-circuits the check, so a permission
@@ -134,7 +143,9 @@ A user may hold several grants, which is how "may read both issuers and write in
 without inventing a role: one grant to read, on both; one to write, on one.
 
 **Everything read and everything written is checked against the issuer it belongs to**, in the
-domain, not in the screen. What lies outside a user's scope answers exactly like something that does
+domain, not in the screen. Nothing can be fetched without saying whose eyes it is for: every query
+takes the scope as an argument, and one test walks every route as a user of one issuer against the
+data of another and expects "not found". What lies outside a user's scope answers exactly like something that does
 not exist: it is absent from lists, counts and searches, and asking for it by id is a "not found".
 
 `admin` is not scoped.
@@ -175,6 +186,13 @@ invoice, not a fiscal document we issued.
 
 Even with the first guard, treat `users.manage` as near-admin when deciding who gets it.
 
+## The gestor is a user
+
+Victor signs in like anyone else (owner, 2026-12-30), with a grant for the issuers whose accounts
+are theirs: `invoices.read`, `expenses.read` and `exports.run`. They choose the export they want and
+download it, with the period's documents if they want them. Nothing has to be sent to them by email
+for them to have it. See [[gestor-export]].
+
 ## API users
 
 An application that calls the API is an API user: a name, its grants, and its keys. How it
@@ -204,8 +222,13 @@ An append-only log, readable with `audit.read` and never editable through the ap
 - Every workbook generated or sent, with the issuer and the recipient. See
   [[gestor-export#Delivery]].
 - Every document downloaded.
+- Every period closed or reopened.
 
 The log holds who and what, never a password, a key, a signature or a document's content.
+
+**It cannot be rewritten quietly.** The application's database account may add to it and may not
+change or delete a line; each line carries the hash of the one before; and the latest hash is sent
+outside the cluster every day. See [[deployment#The database's accounts]].
 
 ## Related
 

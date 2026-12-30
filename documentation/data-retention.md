@@ -69,6 +69,18 @@ The last row matters more than it looks. If one API call ever means both "cancel
 
 After anonymisation an invoice can still be shown and its PDF rendered again, without the customer.
 
+## One record holds the customer
+
+What an invoice knows about its customer is **one record**, not columns spread over tables. Minimise
+and anonymise act on that record, and on the history of its corrections. A column that holds
+personal data is registered with retention, and a test fails when one is not: forgetting a column
+is the way this kind of job goes wrong.
+
+Three places that are easy to miss are designed not to hold a customer at all: the store of repeated
+requests keeps the invoice's id and not its answer ([[api-contract#Idempotency]]), a queued job
+carries ids ([[architecture#Nothing slow in a request]]), and a sent export is recorded by its hash
+([[file-storage#What is stored]]).
+
 ## Computing the clock
 
 Numbers takes the **maximum** of the applicable periods (tax prescription, the commercial books
@@ -102,6 +114,12 @@ Because sources hold no copy, a source asking for an invoice is told what state 
 minimised, anonymised or purged, with the relevant date. The account page can then say honestly
 "invoice WEB/24/01234, 12.10 EUR, details retained for tax purposes until 30/6/2031" rather than
 either lying or answering "not found".
+
+## Backups
+
+A backup holds what has since been erased. Rolling backups are kept for a fixed period and no longer;
+the backups taken at the cutover are sealed with a date ([[migration#What is kept of the cutover]]).
+The period is set together with the others.
 
 ## Expenses
 

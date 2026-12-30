@@ -37,6 +37,36 @@ Two operational panels earn their place next to the financial ones:
 - **Anything refused**, meaning requests Numbers could not issue and jobs that failed for good. A
   count of zero is the normal state and should be visibly zero rather than absent.
 
+## The quarter
+
+A screen per issuer and quarter (owner, 2026-12-30): VAT charged and VAT deductible and what is owed
+between them, withholding, income, expenses and result, each beside the same quarter of the year
+before. Under it, **the checklist that closes the quarter**: every expected expense is there
+([[expenses#Expected expenses]]), every expense has its document, nothing is waiting in the queue,
+the export went out. Closing it is [[expenses#Closed periods]]. The figures are a view of the books
+for the owner, not a tax return: the gestor's are the ones that are filed.
+
+## Health
+
+One screen that answers "is everything all right" (owner, 2026-12-30), for whoever holds `admin`:
+
+- each series checked for a gap or a repeat;
+- the last backup, how old it is, and when a restore was last drilled;
+- files checked against their hashes, and how far behind the second copy is;
+- the queue and its oldest job, and what was refused;
+- the last exchange rate held and its date;
+- keys, certificates and passkeys about to expire;
+- whether the database is production's or a rehearsal's, and whether the Turnstile lever is on.
+
+Each line is green or says what is wrong and since when. The same checks feed the alerts.
+
+## The digest
+
+An email to the owner, daily or weekly as they choose: what was issued, refunded and refused, what
+is waiting, which expected expenses are missing, and anything on the health screen that is not
+green. It names counts and codes, never a customer. It is also how an API key used by someone else
+would be noticed. See [[api-contract#Security]].
+
 ## Six ways to get this wrong
 
 These are the traps specific to this data, and all are easier to design out now than to notice
@@ -49,7 +79,8 @@ would read it as more activity rather than less. A month with a large refund mus
 income, not an inflated invoice count. Every aggregate nets corrections against what they correct.
 
 **Currencies cannot be summed.** There are EUR and USD invoices. Aggregate in **EUR, converting each
-invoice at the rate stored on that invoice**, never at today's rate. This is exactly what the
+invoice at the rate stored on that invoice**, never at today's rate, and say beside a converted
+figure which rate and of which date. This is exactly what the
 stored-rate decision in [[money#The exchange rate is part of the invoice]] exists to make
 possible, and it means a chart drawn in 2030 shows the same figures it showed in 2026.
 

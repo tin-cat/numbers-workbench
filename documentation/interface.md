@@ -75,8 +75,9 @@ avoiding.
 
 ## Content Security Policy
 
-Nonce-based, no inline scripts, with one deliberate exception: **Cloudflare Turnstile** loads a
-script and an iframe from `challenges.cloudflare.com` and the policy has to allow both explicitly.
+Nonce-based, no inline scripts, with one deliberate exception: **Cloudflare Turnstile**, on the
+sign-in and recovery pages only, loads a script and an iframe from `challenges.cloudflare.com` and
+the policy has to allow both explicitly there.
 Write it down before the first deploy rather than debugging it afterwards. See
 [[access-control#Turnstile]].
 
@@ -94,7 +95,7 @@ the code: nothing of its CSS or scripts is reused.
 ### What the window has
 
 - **A rail** on the left, foldable to its icons: Home, Invoices, Expenses, Providers, Balances,
-  Export, Issuers and series, Users, Audit. An option the signed-in user has no permission for is
+  Quarters, Export, Issuers and series, Users, Audit, Health. An option the signed-in user has no permission for is
   not drawn, never shown and then refused.
 - **Areas**: a main one, one on the right and one along the bottom. A side area exists while it
   holds a tab; the bottom one folds away.
@@ -102,7 +103,10 @@ the code: nothing of its CSS or scripts is reused.
   dragged along its strip, to another strip, onto a screen (the middle joins it, an edge opens a
   column beside it) or to another area, and the same moves are in the tab's own menu for whoever
   does not drag. The lines between columns and areas resize them.
-- **A tab in its own browser window**, for a second monitor.
+- **A tab in its own browser window**, for a second monitor, which can be brought back into the
+  window it came from; the windows of one session stay in step.
+- **Tabs that sleep.** A tab not looked at for a while gives its memory back and returns, where it
+  was, when it is shown again.
 - **Each tab has its own back and forward.**
 - **Layouts are remembered.** The window comes back as it was left, and an arrangement can be saved
   under a name and opened later, on any device. Saved layouts are kept on the server, per person.
@@ -110,8 +114,9 @@ the code: nothing of its CSS or scripts is reused.
   window's own actions, a search for an invoice by code, a provider or an expense, and the commands
   of whatever the active tab shows (refund this invoice, download its PDF). Whatever is added to
   Numbers is reachable from the palette in the same change.
-- **Keyboard shortcuts** for the tabs, the areas and the palette, and inside lists (move, open),
-  listed in one place a key brings up.
+- **Everything by keyboard**: moving a tab, splitting, going to the next area, reopening the tab
+  just closed, the palette, and inside lists (move, open), all listed in one place a key brings up.
+  With it, the roles and the focus handling a screen reader needs.
 - **Opening in a new tab** (Ctrl or Cmd click, middle button) opens a tab of the window, not of the
   browser.
 - **Views made to stay open** at the bottom or the right: work waiting in the queue, what was
@@ -187,8 +192,10 @@ The repository is private until its first release (owner, 2026-12-30), and publi
 - its tests run for anyone who clones it: the layout's unit tests and the browser tests that drive
   the window.
 
-**The order of work.** The library is written from Litmind's code, generalised, and Numbers is built
-on it. Litmind is not touched. Once Numbers has proved it, Litmind's admin is moved onto it as a
+**The order of work.** The library is written from Litmind's code, generalised, **in a working
+session of its own, beside Numbers' core and not before it** (owner, 2026-12-30): the core of
+Numbers has almost no screens, and every screen works with no window around it. Numbers' screens are
+built on the library once its first version is there. Litmind is not touched. Once Numbers has proved it, Litmind's admin is moved onto it as a
 piece of work of its own, on the owner's word. The other way round would put a live admin at risk
 for a project not yet built.
 
@@ -202,10 +209,26 @@ over the screen. Everything stays reachable.
 ### One issuer at a time
 
 Every screen that shows fiscal data shows one issuer's, chosen for the whole window among those the
-user is granted, and says which. Changing it reloads the window's tabs, after asking if a form in
-one of them holds unsaved work; a tab opened in its own window can show the other issuer. Nothing adds two issuers together unless the screen is explicitly a
+user is granted, and says which. Nothing adds two issuers together unless the screen is explicitly a
 comparison. Someone granted a single issuer sees no chooser. See
 [[issuers-and-series#What belongs to an issuer]].
+
+**The issuer is part of every address** (`/i/<issuer>/...`) and is never kept in the session (owner,
+2026-12-30). Two browser windows can then show two issuers without one changing the other, a form
+says in its own address whose books it writes to, and the server checks the grant against that. A
+form saved in one window can never land in the other issuer's books.
+
+Changing the issuer reloads the window's tabs at the other issuer's addresses, after asking if a
+form in one of them holds unsaved work; a tab opened in its own window can show the other issuer.
+
+**Each issuer has a colour**, chosen with the issuer and carried by the window's frame, so whose
+books are on screen is seen before it is read.
+
+### Nothing personal in an address
+
+No name, tax id or email is ever part of an address. A search by any of them is sent as a form, or
+kept as a saved search with an id. Addresses end up in access logs, in a tab's history and in the
+layouts the window saves, and none of those should hold a customer.
 
 ### On a phone
 

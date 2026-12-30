@@ -47,6 +47,9 @@ The rest:
 - [[documentation/naming|Naming]], English everywhere, and the boundaries where it is not.
 - [[documentation/glossary|Glossary]], our own words and the Spanish regulatory ones.
 - [[documentation/source-data-findings|Findings in the existing data]], measured.
+- [[documentation/code-rules|Rules for the code]], what must never be written, each with its check.
+- [[documentation/review-2026-12-30|The review of December 2026]], what was turned down and the
+  ideas still undecided.
 - [[documentation/review-2026-09-06|The review of September 2026]], written against the earlier
   design.
 - [[documentation/roadmap|Roadmap]], superseded.
