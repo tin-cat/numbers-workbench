@@ -80,6 +80,8 @@ Settled on 2026-12-30: the database is MariaDB, Numbers' own, in its own deploym
 
 ### To obtain
 
+- **The window library's repository**, created on the `tin-cat` GitHub account under the name the
+  owner picks, with its licence.
 - **Cloudflare R2**: two buckets, development and production, both created in the `eu` jurisdiction
   (it cannot be changed afterwards), each with its own token limited to that bucket.
 - **An Anthropic API key** for the expense reader. The model it uses keeps what is sent to it for
@@ -139,27 +141,32 @@ In order, each step tested before the next is built on it:
 3. **Issuers and series.** Identity versions, formats, counters, starting points, states. **The
    concurrency test comes here**: many issuances at once, no repeated number and no gap, before
    anything is built on it. See [[issuers-and-series]].
-4. **People.** Password, passkey, recovery codes, the break-glass command, Turnstile, permissions,
+4. **The window.** First the library, in its own repository: written from Litmind's admin shell and
+   generalised, with its tests, its documentation and its examples. Then Numbers' side of it: the
+   rail's menu, the commands, the stored layouts. Every later screen is built inside it. See
+   [[interface#Our own library, in its own repository, open source]].
+5. **People.** Password, passkey, recovery codes, the break-glass command, Turnstile, permissions,
    grants and scopes, the audit log. Early, because every screen after it sits behind it. See
    [[access-control]].
-5. **API users.** Signed requests, nonces, scopes, rate limits, the answers contract and the
+6. **API users.** Signed requests, nonces, scopes, rate limits, the answers contract and the
    idempotency store. See [[api-contract#Security]].
-6. **Tax.** Litmind's rules ported as data per issuer, and the quote. See [[tax-determination]].
-7. **Issuing.** The transaction: locks, the number assigned last, the idempotency record, the
+7. **Tax.** Litmind's rules ported as data per issuer, and the quote. See [[tax-determination]].
+8. **Issuing.** The transaction: locks, the number assigned last, the idempotency record, the
    outbox, every refusal with its code. See [[architecture#Everything commits together]].
-8. **The queue and the files.** The worker, the file store and its R2 adapter, the hash check. See
+9. **The queue and the files.** The worker, the file store and its R2 adapter, the hash check. See
    [[file-storage]].
-9. **The PDF.** Litmind's present document, ported: same layout, fonts, logo and texts in its four
-   languages, rendered and stored, and compared against Litmind's own output for the same invoice.
-10. **Corrections.** Refund, whole and partial and repeated; cancellation; customer data. See
+10. **The PDF.** Litmind's present document, ported: same layout, fonts, logo and texts in its
+    four languages, rendered and stored, and compared against Litmind's own output for the same
+    invoice.
+11. **Corrections.** Refund, whole and partial and repeated; cancellation; customer data. See
     [[corrections]].
-11. **Reading.** One invoice, a customer's invoices, by reference, the PDF; and the customer state
+12. **Reading.** One invoice, a customer's invoices, by reference, the PDF; and the customer state
     signals, recorded.
-12. **The module port.** The port and its seven points, with a test module that proves each point is
-    called where [[compliance-modules#Where a module takes part]] says. No real module.
-13. **The invoices screens.** Every invoice of every series, searched and paged; the hand-made
+13. **The module port.** The port and its seven points, with a test module that proves each point
+    is called where [[compliance-modules#Where a module takes part]] says. No real module.
+14. **The invoices screens.** Every invoice of every series, searched and paged; the hand-made
     invoice; the invoice a third party numbered.
-14. **Watching it.** Sentry, the metrics, the alerts.
+15. **Watching it.** Sentry, the metrics, the alerts.
 
 ### Exit: a checklist the owner runs by hand
 
@@ -313,6 +320,7 @@ In this order where there is one:
 - **Before 30 June 2027**: the retention job has taken over Litmind's batch of that day. See
   [[litmind-integration#Retention]].
 - **The scanner**, if it did not make the cutover.
+- **Litmind's admin onto the window library**, as a piece of work of its own.
 - **The company.** Its series are created ahead of time; the change itself is one setting in Litmind,
   on the owner's word. See [[issuers-and-series#The day Litmind's invoices become the company's]].
 - **Apple and Google**, when it is known how they invoice.

@@ -8,7 +8,7 @@ comparisons. Decided 2026-09-06, nothing implemented.
 Those holding `statistics.read`, for the issuers their grant covers. `admin` holds it, like
 everything else.
 
-**It shows one issuer at a time**, the one chosen in the top bar. The owner's own books and the
+**It shows one issuer at a time**, the one chosen for the window. The owner's own books and the
 company's are two taxpayers' accounts, and a figure that adds them describes neither.
 
 A user without it does not see an empty dashboard: they land on the first section they do have
@@ -33,7 +33,7 @@ either useful or actively misleading.
 Two operational panels earn their place next to the financial ones:
 
 - **Work waiting in the queue**, which is the main operational signal this system produces. It also
-  lives in the top bar. See [[interface#Layout]].
+  lives in the window's frame. See [[interface#What the window has]].
 - **Anything refused**, meaning requests Numbers could not issue and jobs that failed for good. A
   count of zero is the normal state and should be visibly zero rather than absent.
 
@@ -78,12 +78,9 @@ the totals.
 
 ## Charts
 
-**ApexCharts.** Tabler's own components and examples are built around it, so charts look native to
-the theme instead of bolted on, and it vendors cleanly through AssetMapper with no Node build. See
-[[interface#Assets]].
-
-Chart.js is the reasonable alternative if ApexCharts ever proves awkward; the choice here is theme
-consistency, not capability.
+**Chart.js** (MIT). Tabler's own examples are built around ApexCharts, which Litmind's admin found
+is no longer MIT-licensed since its version 5 and replaced with Chart.js. Check both licences again
+when the code is written. See [[interface#Assets]].
 
 ## Related
 

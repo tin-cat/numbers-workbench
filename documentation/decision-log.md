@@ -356,7 +356,7 @@ Full detail in [[access-control#Turnstile]].
 
 **Decided.** Panels of current position, yearly trends and period-over-period comparisons, **per
 issuer**, for those holding `statistics.read`. Users without it land on their first permitted
-section rather than an empty page. Charts with ApexCharts.
+section rather than an empty page. Charts with Chart.js.
 
 The design content is in the traps: **corrections must net rather than add**, **currencies cannot be
 summed** so aggregates convert at each invoice's own stored rate, **partial periods must compare the
@@ -753,6 +753,35 @@ series.
 
 It is one of the deliberate differences from today's invoices, each of them a defect not carried
 over. See [[litmind-integration#Deliberate differences from today]].
+
+---
+
+## 56. The interface is a window that works like a desktop application
+
+**Decided (owner, 2026-12-30).** Areas, movable tabs, columns, remembered and named layouts, a
+command palette and keyboard shortcuts, as in Litmind's admin, which is the reference for the
+experience and not for the code. On Tabler.
+
+Every screen stays an ordinary server-rendered page and a tab shows one in its own frame: the model
+Litmind's admin proved, and the one that keeps decision 21's reasons intact.
+
+Full detail in [[interface#A window that works like a desktop application]].
+
+---
+
+## 57. The window is our own open source library, in its own repository
+
+**Decided (owner, 2026-12-30).** A library on the `tin-cat` GitHub account, open source, with its
+documentation and runnable examples, written from Litmind's admin shell and generalised. Numbers is
+its first user; Litmind's admin moves onto it afterwards, as its own piece of work.
+
+**Rejected: a ready-made docking library.** It covers only the dock, which Litmind's code already
+solves, and leaves everything else to write anyway.
+
+**Rejected: building the window inside Numbers**, since every application of the owner's is meant
+to use the same one.
+
+See [[interface#Our own library, in its own repository, open source]].
 
 ---
 
