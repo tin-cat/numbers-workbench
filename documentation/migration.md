@@ -258,8 +258,10 @@ transcripts leave it. So it does not hold the customers:
   shape (length, capitals, punctuation) and every one of its letters and digits is another; the
   same value is the same value within one copy, also when typed two ways, and the key is made anew
   for each copy and kept nowhere. It refuses a column it has no rule for and leaves out a table it
-  has no rules for. Rules exist for old Numbers' five tables; Litmind's are added when their
-  definition is at hand. Both imports give the same counts and sums on the copy as on the backup.
+  has no rules for. Rules exist for old Numbers' five tables and for Litmind's three (`invoices`,
+  `invoices_items`, `invoices_customer_corrections`); backups copied in one run share a key, so a
+  customer who is in both is the same in both. The issuer as printed on Litmind's invoices is
+  kept as it is: the import tells the ten identities apart by it. Both imports give the same counts and sums on the copy as on the backup.
 - **Real data is loaded only for the rehearsals of the import**, into a schema that is dropped after
   each, and the report that comes out names rows, not people.
 - **The scanner's test set** is real documents sent to the reader knowingly. It lives outside every
