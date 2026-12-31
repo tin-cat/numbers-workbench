@@ -244,9 +244,30 @@ On the copies, after the three imports: 142 lines the same, 14 to explain, none 
 
 Not in the report: the rendered PDFs compared with Litmind's own, which needs Litmind's PDFs.
 
+### As built: where each series starts
+
+Still said by a person, once, typed twice. Two things now stand behind what they type:
+
+- **Numbers refuses any number but the last one it holds.** A series that holds imported invoices
+  in the counter year it starts in continues from the highest number among them
+  (`starting_point_not_the_last_number` otherwise): lower would give a number twice, higher leaves
+  a gap or means invoices are still to be brought. The settings page shows where the series'
+  invoices reach, beside the form; it fills nothing in. A yearly series with no invoice of the
+  current year starts wherever the person says.
+- **Old Numbers' copy of Litmind's invoices is the second witness.** The report holds the codes
+  brought from Litmind against the 61,253 old Numbers was told of, one by one. Every code up to
+  Litmind's last number is in both, with the same total, but two that old Numbers never heard of
+  (`WEB/11/00663`, `WEBANULACION/25/02694`): listed to explain. Old Numbers repeats the same 8
+  codes Litmind does.
+
+With the backups in hand the report **differs, as it should**: old Numbers' copy runs to
+2026-12-30 (`WEB` up to 58,424, `WEBANULACION` up to 2,931) and Litmind's backup stops at
+2026-06-16 (56,012 and 2,895), so 2,448 invoices are still to be brought. No series can be started
+from these backups. At the cutover both backups are taken at the same moment, and the report must
+show both series ending at the same number in both systems before anybody establishes anything.
+
 Still to build: the history of customer data corrections (Litmind's table holds none in this
-backup), Litmind's invoices from 2026-06-17 on (a fresh backup of Litmind), the starting points of
-the series, the PDFs compared.
+backup), Litmind's invoices from 2026-06-17 on (a fresh backup of Litmind), the PDFs compared.
 
 ## Rehearsal in production
 
