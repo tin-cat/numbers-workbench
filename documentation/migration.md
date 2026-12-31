@@ -217,9 +217,36 @@ What the old systems held and how it arrives, each listed by the old row's id wh
   Litmind never kept it on the invoice.
 - The figures of the hand-made invoices, held in single precision, are read to the cent.
 
+### As built: the reconciliation report
+
+`app:import:reconcile <issuer>` holds everything brought to an issuer against the old systems and
+fails when anything differs. Each line is **the same**, **differs**, or is **to explain**: what the
+old system itself held that way, listed by the old row's id for a person to read. It prints
+counts, figures and ids, never a name.
+
+On the copies, after the three imports: 142 lines the same, 14 to explain, none differing.
+
+- **Invoices**, for Litmind and for the hand-made ones apart: the count and the four sums per
+  series, counted by each database on its own, and again per series and fiscal year; every invoice
+  by its code, moment, currency, figures, lines, the invoice it corrects, issuer as printed and
+  whether it has a customer; how many are corrections and how many anonymised; how many printed
+  each of the nine identities; how many payments an invoice answers for.
+- **To explain, invoices**: 80 whose figures are apart by a ten-thousandth and 2 by more (4 of
+  the hand-made); in `WEB`, 108 numbers nobody has below 56,012 (2202, 5758 and 20874 to 20979);
+  8 of Litmind's invoices and 4 hand-made with no number; 1 of Litmind's and the 78 hand-made that
+  printed no issuer; the 361 second invoices of a payment. The hand-made series has gaps in 2004
+  (number 1) and 2005 (1 to 3).
+- **Expenses**: every expense by its day, currency, provider and figures to the cent, and the
+  count and sums of each year from 2015 to 2026. To explain: the 51 rounded to the cent, the 128
+  that do not add up, the 2 providers that became one with another.
+- **Balances and notes**: what each of the seven accounts held on each day, and each note by its
+  days.
+
+Not in the report: the rendered PDFs compared with Litmind's own, which needs Litmind's PDFs.
+
 Still to build: the history of customer data corrections (Litmind's table holds none in this
-backup), Litmind's invoices from 2026-06-17 on (a fresh backup of Litmind), the reconciliation
-report, the starting points of the series, the PDFs compared.
+backup), Litmind's invoices from 2026-06-17 on (a fresh backup of Litmind), the starting points of
+the series, the PDFs compared.
 
 ## Rehearsal in production
 
