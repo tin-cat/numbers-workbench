@@ -179,7 +179,47 @@ brought nothing. Every day adds up to what it added up to in old Numbers.
 - **A note's type is not brought.** Old Numbers has two (12 notes of type 0, 5 of type 1) and its
   code says nothing of what they meant.
 
-Still to build: invoices.
+### As built: invoices
+
+Built and run on the pseudonymised copies of Litmind's backup (to 2026-06-16) and of old Numbers'
+backup of 2026-12-31 (`app:import:old-invoices <issuer> site --application=<api user>`, then
+`... <issuer> by-hand --series=<code>`): 58,807 of Litmind's invoices (55,912 `WEB`, 2,895
+`WEBANULACION`) and the 78 made by hand were brought, none left out, and a second run brought
+nothing. The sums of base, VAT, withholding and total match the old tables per series to the last
+decimal. 53,394 payments were registered. Litmind's invoices go first: the hand-made ones printed
+no issuer in old Numbers and take the identity in force on their day.
+
+What the old systems held and how it arrives, each listed by the old row's id when the import runs:
+
+- **Brought, not issued**: no number is taken, no compliance module is called, no document is
+  made until somebody asks, and the run leaves one entry in the audit trail.
+- **The code is what was printed, and the number is read back from the code.** 24 of Litmind's
+  rows hold a `number` that is not the one in their code: the code wins.
+- **8 codes were printed twice.** Both invoices are brought with their code; the first keeps the
+  number and the second has none, so the series still has one invoice per number.
+- **The issuer as printed became 9 identities**, each from the first day an invoice printed it,
+  beside the one the issuer is set up with. **1 invoice printed no issuer**, like the 78 made by
+  hand.
+- **82 invoices do not add up** (80 by a ten-thousandth, 2 by a cent) and 4 of the hand-made:
+  brought with their figures as they were. **10 have lines that do not add up to their base**,
+  **1 of Litmind's and 1 hand-made have no lines**.
+- **47 with no currency** arrive in euros. **111 in dollars** take the ECB's most recent rate on
+  or before their day.
+- **2,189 anonymised** arrive with no customer and marked as anonymised: the same count as in
+  Litmind.
+- **361 invoices are the second of a payment that already had one**: the first answers for the
+  payment, the others are listed. (More than the 88 of January 2026 measured before.)
+- **4 hand-made codes are not `yynnn` of their year** (one is `Abono 0001`): brought with their
+  code and no number.
+- **A correction says what it corrects but not whether it was a refund or a cancellation**:
+  Litmind never recorded which.
+- **The language of an invoice is its member's language today** (Spanish when the member is gone):
+  Litmind never kept it on the invoice.
+- The figures of the hand-made invoices, held in single precision, are read to the cent.
+
+Still to build: the history of customer data corrections (Litmind's table holds none in this
+backup), Litmind's invoices from 2026-06-17 on (a fresh backup of Litmind), the reconciliation
+report, the starting points of the series, the PDFs compared.
 
 ## Rehearsal in production
 
@@ -258,8 +298,9 @@ transcripts leave it. So it does not hold the customers:
   shape (length, capitals, punctuation) and every one of its letters and digits is another; the
   same value is the same value within one copy, also when typed two ways, and the key is made anew
   for each copy and kept nowhere. It refuses a column it has no rule for and leaves out a table it
-  has no rules for. Rules exist for old Numbers' five tables and for Litmind's three (`invoices`,
-  `invoices_items`, `invoices_customer_corrections`); backups copied in one run share a key, so a
+  has no rules for. Rules exist for old Numbers' five tables and for five of Litmind's (`invoices`,
+  `invoices_items`, `invoices_customer_corrections`, `payments` and, of `users`, the id and the
+  language alone: every other column of a member is left out); backups copied in one run share a key, so a
   customer who is in both is the same in both. The issuer as printed on Litmind's invoices is
   kept as it is: the import tells the ten identities apart by it. Both imports give the same counts and sums on the copy as on the backup.
 - **Real data is loaded only for the rehearsals of the import**, into a schema that is dropped after
