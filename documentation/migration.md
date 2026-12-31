@@ -335,10 +335,9 @@ decimals and could not be read at all.
 
 The layout is a port of Litmind's own (same measures, same order, the same line breaks). The
 words are a design's texts: the rehearsal uses plain ones in English and Spanish. **The real
-design's texts are still to be written and are the owner's to read**: Litmind's own wording is in
-its `texts` tables in Spanish, English, French and Catalan (title, labels, the two help lines with
-their links, the PayPal sentence, the privacy paragraph), and members read in three more
-languages that have none.
+design's texts are drafted in [[litmind-invoice-texts]] and are the owner's to read**: Litmind's
+own wording in Spanish, English, French and Catalan, the only four languages an invoiced member
+reads in, with what the draft changes and one difference in how figures are printed.
 
 ### As built: the rehearsal on the development machine
 
