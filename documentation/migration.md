@@ -242,7 +242,7 @@ On the copies, after the three imports: 142 lines the same, 14 to explain, none 
 - **Balances and notes**: what each of the seven accounts held on each day, and each note by its
   days.
 
-Not in the report: the rendered PDFs compared with Litmind's own, which needs Litmind's PDFs.
+The documents are in the report too: see "As built: the documents".
 
 ### As built: where each series starts
 
@@ -267,7 +267,7 @@ from these backups. At the cutover both backups are taken at the same moment, an
 show both series ending at the same number in both systems before anybody establishes anything.
 
 Still to build: the history of customer data corrections (Litmind's table holds none in this
-backup), Litmind's invoices from 2026-06-17 on (a fresh backup of Litmind), the PDFs compared.
+backup), Litmind's invoices from 2026-06-17 on (a fresh backup of Litmind).
 
 ### As built: the replay
 
@@ -314,6 +314,75 @@ Gomera, La Palma, Hierro). The replay reads them as the province each belongs to
 
 The table of invented cases behind the replay (`ReplayOldInvoicesTest`) is the permanent test the
 code rules ask for.
+
+### As built: the documents
+
+Litmind never stored a PDF: it draws one from the row each time. So what is held against Litmind
+is not a file but what the document says. The owner's word: the PDF need not coincide exactly.
+
+The reconciliation report takes the first and the last imported invoice of every kind of case
+(each issuer identity printed, each currency, each language, a refund, one with withholding, one
+with a PayPal payment printed, an anonymised one, one with several lines), draws each document as
+anybody asking for it would get it, reads its text back and holds it against Litmind's row: the
+code and the date beside their labels, the issuer, the customer, every line, **each figure beside
+its own label**, the invoice a refund corrects, the PayPal transaction. Anything else differs and
+fails the report, as does a document that cannot be drawn. Nothing drawn is stored.
+
+On the backups in hand: 37 documents of 22 kinds of case from Litmind and 4 of 5 from old Numbers,
+all saying what the old rows hold. Drawing them found one defect in the import, now fixed: an
+invoice of 2013 whose figures are in whole cents and whose one line is 49.587 was stored with two
+decimals and could not be read at all.
+
+The layout is a port of Litmind's own (same measures, same order, the same line breaks). The
+words are a design's texts: the rehearsal uses plain ones in English and Spanish. **The real
+design's texts are still to be written and are the owner's to read**: Litmind's own wording is in
+its `texts` tables in Spanish, English, French and Catalan (title, labels, the two help lines with
+their links, the PayPal sentence, the privacy paragraph), and members read in three more
+languages that have none.
+
+### As built: the rehearsal on the development machine
+
+`task import:rehearse` does the whole migration from the two copies loaded on the machine, in a
+database of its own (`numbers_rehearsal`) that is built anew each time, and times every step:
+
+| Step | Command | Seconds |
+|---|---|---|
+| The database from the migrations, and its accounts' privileges | `doctrine:migrations:migrate`, `app:database:grant` | 3 |
+| What a person sets up: the issuer, its design, the three series, the application, the tax rules from 2011 | `tools/rehearsal/set-up.sql` | 0 |
+| Every exchange rate the bank published | `app:rates:fetch --ever` | 5 |
+| Litmind's invoices | `app:import:old-invoices rehearsal site --application=<id>` | 175 |
+| The invoices made by hand | `app:import:old-invoices rehearsal by-hand --series=HAND` | 0 |
+| Providers and expenses | `app:import:old-books rehearsal` | 3 |
+| Accounts, balances and notes | `app:import:old-balances rehearsal` | 0 |
+| Litmind's invoices again, which must bring none | the same command | 98 |
+| The reconciliation report | `app:import:reconcile rehearsal` | 190 |
+| The replay | `app:import:replay rehearsal` | 102 |
+| The audit trail walked | `app:audit:verify` | 0 |
+
+Under ten minutes in all. The order matters: the rates before anything in another currency,
+Litmind's invoices before the ones made by hand (which take the identity in force on their day),
+providers before expenses (one command).
+
+The result on the backups in hand (old Numbers to 2026-12-30, Litmind to 2026-06-16):
+
+- **Brought:** 58,807 invoices of Litmind (9 identities made, 53,394 payments answered for), 78
+  made by hand, 99 providers, 1,775 expenses, 7 accounts, 1,236 balances, 17 notes. Nothing left
+  out. The second run brings 0 and finds 58,807 already there.
+- **The report:** 163 lines the same, 15 to explain, 3 that differ. The three are one fact: old
+  Numbers' copy of Litmind's invoices runs 2,448 invoices past Litmind's backup. With two backups
+  of the same moment they go.
+- **To explain, and explained:** two providers that were one; 51 expenses rounded to the cent and
+  128 whose total old Numbers never compared with its figures; the 78 hand-made invoices print no
+  issuer, 4 of them do not add up, 4 have no number, and their numbering starts at 4 in 2005 and
+  at 2 in 2004; in Litmind's, one invoice prints no issuer, 361 are the second invoice of a
+  payment, 80 are rounded one ten-thousandth apart, 2 do not add up, 108 numbers of `WEB` were
+  never used (2202, 5758, 20874 to 20979), 8 invoices share a code with another and keep no
+  number, and 2 codes are unknown to old Numbers' copy.
+- **The replay:** as in its own section.
+- **The audit trail:** sound, 6 entries (one per import run).
+
+This is one clean rehearsal but for the tail. The plan asks for two in a row on fresh backups:
+**what is missing is a backup of Litmind and one of old Numbers taken at the same moment.**
 
 ## Rehearsal in production
 
