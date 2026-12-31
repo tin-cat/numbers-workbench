@@ -238,8 +238,8 @@ several at once; an account holds one balance a day and saying the day again rep
 balance typed for the wrong day is taken back. A closed account keeps its history and gets no new
 balance. Notes are of a day or a stretch of days, per issuer, added and removed, not edited. Both
 are seen with `balances.read` and changed with `balances.write` (the notes have no permission of
-their own: still to confirm with the owner). Old Numbers' note `type` is not carried over until the
-import shows what it meant.
+their own: still to confirm with the owner). Old Numbers' note `type` is not carried over: the import
+found two types and nothing that says what they meant ([[migration#As built: balances and notes]]).
 
 ## Related
 

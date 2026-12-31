@@ -163,7 +163,23 @@ What the old books held and how it arrives, each listed by the old row's id when
 - **307 expenses in dollars or pounds** take the ECB's rate of their day (the most recent on or
   before it), since old Numbers kept none.
 
-Still to build: balances and notes, then invoices.
+### As built: balances and notes
+
+Built and run on the backup of 2026-12-31 (`app:import:old-balances <issuer>`): 236 days became
+1,236 balances in 7 accounts, the 17 notes were brought, nothing was left out, and a second run
+brought nothing. Every day adds up to what it added up to in old Numbers.
+
+- **One account per old column**, in euros (owner, 2026-12-31: every balance was in euros): Stripe and PayPal (payment processors), Bankinter and
+  Vivid (banks), Trading (investments), Cash, and "Everything together" for the column that held
+  one figure before the accounts were told apart (2022-03-16 to 2022-08-29, then 0).
+- **0 meant nothing said**, so an account starts at the first day it held something; from then on
+  every day says it, 0 included. Trading starts on 2024-06-19 and holds 0 at the end.
+- **1 day has a figure for everything together and figures for accounts besides** (old row 142),
+  and **2 days hold an account below zero** (old rows 137 and 163): brought as they were.
+- **A note's type is not brought.** Old Numbers has two (12 notes of type 0, 5 of type 1) and its
+  code says nothing of what they meant.
+
+Still to build: invoices.
 
 ## Rehearsal in production
 
