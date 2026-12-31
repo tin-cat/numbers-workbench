@@ -193,6 +193,11 @@ are theirs: `invoices.read`, `expenses.read` and `exports.run`. They choose the 
 download it, with the period's documents if they want them. Nothing has to be sent to them by email
 for them to have it. See [[gestor-export]].
 
+As built: there is nothing made for the gestor alone. They are a person added on the users screen
+and given that grant, and a test holds what it opens (the issuer's invoices, expenses and exports,
+and the download) and what it does not (everything else of the issuer and of the installation,
+every other issuer, and every change). The period's documents in one file are not built.
+
 ## API users
 
 An application that calls the API is an API user: a name, its grants, and its keys. How it
@@ -229,6 +234,20 @@ The log holds who and what, never a password, a key, a signature or a document's
 **It cannot be rewritten quietly.** The application's database account may add to it and may not
 change or delete a line; each line carries the hash of the one before; and the latest hash is sent
 outside the cluster every day. See [[deployment#The database's accounts]].
+
+As built: the log is read on the screen "Audit" (`/audit`), the latest first, a hundred entries at
+a time, narrowed by issuer, by the start of an action's name, by who did it, by what it concerns
+and by days. Each entry shows when, who (the username or the application's name), the action's
+code, the issuer, what it concerns and its details as recorded. Choices taken, each to confirm:
+
+- Who holds `audit.read` for every issuer reads all of it. Who holds it for some issuers reads only
+  what was done in those issuers: sign-ins, people, grants and keys belong to no issuer and are not
+  shown to them.
+- An action is shown by its code (`invoice.issued`), in English in both languages.
+- Reading the log leaves no entry in it.
+
+Not built: a view that follows the log as it happens, a check that walks the chain of hashes, and
+sending the latest hash outside the cluster.
 
 ## Related
 
