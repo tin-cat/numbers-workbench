@@ -269,6 +269,52 @@ show both series ending at the same number in both systems before anybody establ
 Still to build: the history of customer data corrections (Litmind's table holds none in this
 backup), Litmind's invoices from 2026-06-17 on (a fresh backup of Litmind), the PDFs compared.
 
+### As built: the replay
+
+`app:import:replay <issuer>` reads Litmind's copy and stores nothing. For every invoice that is
+not a correction it asks two questions apart, under the issuer's tax rules in force that day:
+
+- **The figures.** The total charged is split again by Numbers' arithmetic at the rates the
+  invoice applied, and held against the base, VAT and withholding Litmind stored. Litmind kept two
+  decimals until 2012, three until mid 2019 and four since, so an invoice is worked out in the
+  decimals it carries.
+- **The rates.** Numbers decides VAT and withholding from the member as Litmind knows them today
+  (invoicing data, countries, provinces, the withholding choice) and holds that against the rates
+  the invoice applied. A member may have changed since the invoice, so a difference is listed with
+  the direction it went, not counted as an error.
+
+The copy of a Litmind backup now carries what this needs and nothing more: of each member with an
+invoice, the ids of their countries and provinces, whether they asked for withholding, and their
+invoicing name, address and tax id made unreadable (empty where they were empty); of countries and
+provinces, the code and the two tax methods.
+
+Measured on Litmind's data to 2026-06-16, with rule sets built from Litmind's own country and
+province tables (18% VAT from 2011, 21% from 2012-09-01, 15% withholding, four decimals):
+
+| | Invoices | |
+|---|---|---|
+| Ordinary invoices replayed | 55,912 | 2,895 corrections are not replayed |
+| Figures the same to the last decimal | 55,833 | |
+| Figures one unit of the last decimal apart | 79 | all from 2022 on, with withholding (without it the two ways cannot differ): Litmind rounds each figure on its own, Numbers takes the base as what is left of the total |
+| Figures further apart | 0 | |
+| Rates as Numbers decides today | 55,161 of 55,911 | 98.7%; between 97.6% and 99.9% in every year |
+| VAT charged then, not decided today | 649 | members who filled in invoicing data since (a business abroad today) |
+| VAT decided today, not charged then | 3 | one member, 2025 |
+| Withholding applied then, not today | 6 | |
+| Withholding decided today, not then | 92 | 16 Spanish members who asked for it after those invoices |
+| A rate other than the rules' | 0 | so the two dated rule sets are the rates Litmind ever applied |
+| No country today | 1 | invoice 23, of 2011: not decided, so not among the 55,911 |
+
+So the rounding difference that will meet production is **one ten-thousandth in the base of some invoices
+with withholding** (79 of the 177 issued with it since 2022), and nothing else: the total, VAT and withholding are always Litmind's.
+
+Litmind gives five Canary islands a tax rule and no standard code (Fuerteventura, Lanzarote,
+Gomera, La Palma, Hierro). The replay reads them as the province each belongs to (`ES-GC`,
+`ES-TF`), which carry the same rule. Litmind will need to send a code for them in Phase 3.
+
+The table of invented cases behind the replay (`ReplayOldInvoicesTest`) is the permanent test the
+code rules ask for.
+
 ## Rehearsal in production
 
 Before Numbers issues anything real, it issues everything in rehearsal.
