@@ -246,8 +246,14 @@ code, the issuer, what it concerns and its details as recorded. Choices taken, e
 - An action is shown by its code (`invoice.issued`), in English in both languages.
 - Reading the log leaves no entry in it.
 
-Not built: a view that follows the log as it happens, a check that walks the chain of hashes, and
-sending the latest hash outside the cluster.
+The chain is checked: a command, `app:audit:verify`, to be scheduled daily, reads the whole log
+and fails when an entry was changed, removed or added, when the log does not end where its record
+says, or when it is not the log the walk before saw (written again from the start, or cut short).
+The health screen says a log that does not hold together, and one that nobody has walked for two
+days. A break stays on the health screen until somebody deals with it by hand.
+
+Not built: a view that follows the log as it happens, and sending the latest hash outside the
+cluster. The command prints the last entry and its hash, which is what would be sent.
 
 ## Related
 

@@ -180,7 +180,8 @@ that is not right), `app:files:verify`, `app:uploads:sweep` and `app:digest:send
 came with the second phase: `app:files:copy` (the files' second copy, every hour or so; it needs the
 second bucket's address and a key that can add and cannot delete, in `FILES_COPY_S3_ENDPOINT`,
 `_REGION`, `_BUCKET`, `_KEY` and `_SECRET`) and `app:retention:run` (daily; it connects with the
-retention account, `DATABASE_RETENTION_URL`). Another,
+retention account, `DATABASE_RETENTION_URL`) and `app:audit:verify` (daily; it walks the audit log
+and prints its last entry and that entry's hash, which is what is to be kept outside the cluster). Another,
 `app:rates:fetch`, keeps the exchange rates: scheduled on working days after 16:15 CET, when the
 European Central Bank has published the day's, and once more in the evening in case the first run
 failed; it needs to reach `www.ecb.europa.eu` and nothing else. Reading invoices out of their
