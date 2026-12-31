@@ -37,24 +37,23 @@ language: a text missing in another falls back to it.
 7. **The money.** Litmind's shape is kept: `3,95€` and `US$3.95`, a comma for decimals except in
    English.
 
-## One real difference in the figures printed, for the owner to decide
+## How the figures are printed
 
-**Litmind prints every figure rounded to two decimals** (and with none when it is whole: `6€`),
-whatever it stores. Numbers prints a figure with the decimals the invoice has, which for
-Litmind's invoices is four. The same invoice reads:
+Litmind prints every figure rounded to two decimals, whatever it stores, and Numbers printed a
+figure with the decimals the invoice has, which for Litmind's invoices is four. **The owner's
+decision (2026-12-31): print two decimals, as Litmind does.** A design now says how many decimals
+its documents print money with (`money_decimals`, in the table below); each figure is rounded
+half up on the page only, and what the invoice holds stays what was issued.
 
-| | Litmind's PDF today | Numbers, as built |
+| | Stored | Printed |
 |---|---|---|
-| Subtotal | 3,26€ | 3,2636€ |
-| IVA 21% | 0,69€ | 0,6854€ |
-| Total | 3,95€ | 3,9490€ |
+| Subtotal | 3.2636 | 3,26€ |
+| IVA 21% | 0.6854 | 0,69€ |
+| Total | 3.9490 | 3,95€ |
 
-Both are true to what is stored. Litmind's is what a customer expects to read, though its printed
-figures do not always add up (3,26 + 0,69 is 3,95 here, and is not for other amounts). Numbers
-has no setting for this today. The choices: print what is stored (as built); print two decimals
-as Litmind does (a setting of the design, to build); or issue Litmind's invoices in two decimals
-from the cutover on (a tax rule set of two decimals: the figures themselves change, so that one
-is Victor's question too).
+As in Litmind's PDF, the printed figures need not add up to the cent, since each is rounded on
+its own. One difference stays: Litmind drops the decimals of a whole amount (`6€`) and Numbers
+prints `6,00€`.
 
 ## The table
 
@@ -81,6 +80,7 @@ note_2 = Gestiona tu subscripción o desactiva las renovaciones automáticas des
 paid.paypal = Pagado a través de PayPal el día {date}, id de transacción PayPal: {transaction}
 small_print = Litmind Labs, S.L.U. es el Responsable del tratamiento de los datos personales proporcionados bajo su consentimiento y le informa de que estos datos serán tratados de conformidad con lo dispuesto en el Reglamento (UE) 2016/679, de 27 de abril (GDPR), y la Ley Orgánica 3/2018, de 5 de diciembre (LOPDGDD), con la finalidad de mantener una relación comercial (en base a una relación contractual, obligación legal o interés legítimo) y conservarlos durante no más tiempo del necesario para mantener el fin del tratamiento o mientras existan prescripciones legales que dictaminen su custodia. No se comunicarán los datos a terceros, salvo obligación legal. Asimismo, se le informa de que puede ejercer los derechos de acceso, rectificación, portabilidad y supresión de sus datos y los de limitación y oposición a su tratamiento a través del servicio de soporte en https://www.litmind.com/support o vía e-mail a support@litmind.com, y el de reclamación a través de www.aepd.es.
 date_format = {d}/{m}/{yyyy}
+money_decimals = 2
 decimal_separator = ,
 thousands_separator = .
 money.EUR = {amount}€
@@ -108,6 +108,7 @@ note_2 = Manage your subscription or disable automatic renewals from here: https
 paid.paypal = Paid via PayPal on {date}, PayPal transaction id: {transaction}
 small_print = Litmind Labs, S.L.U. is the Controller of the personal data provided with your consent and informs you that these data will be processed in accordance with the provisions of Regulation (EU) 2016/679 of 27 April (GDPR) and Organic Law 3/2018 of 5 December (LOPDGDD) for the purpose of maintaining a business relationship (based on a contractual relationship, legal obligation or legitimate interest) and retaining them for no longer than necessary to maintain the purpose of the processing or as long as there are legal requirements dictating their safekeeping. The data will not be communicated to third parties, except under legal obligation. Likewise, you are informed that you may exercise your rights of access, rectification, portability and deletion of your data and your rights of limitation and opposition to their processing through the support service at https://www.litmind.com/support or via email at support@litmind.com, and your right to make a claim through www.aepd.es.
 date_format = {d}/{m}/{yyyy}
+money_decimals = 2
 decimal_separator = .
 thousands_separator = ,
 money.EUR = {amount}€
@@ -135,6 +136,7 @@ note_2 = Gérez votre abonnement ou désactivez les renouvellements automatiques
 paid.paypal = Payé via PayPal le {date}, identifiant de transaction PayPal : {transaction}
 small_print = Litmind Labs, S.L.U. est le responsable du traitement des données personnelles fournies avec votre consentement et vous informe que ces données seront traitées conformément aux dispositions du règlement (UE) 2016/679 du 27 avril (RGPD) et de la loi organique 3/2018, du 5 décembre (LOPDGDD), dans le but d'entretenir une relation commerciale (fondée sur une relation contractuelle, une obligation légale ou un intérêt légitime) et de ne plus les conserver que nécessaire pour maintenir l’objectif du traitement ou tant qu’il existe des exigences légales qui dictent sa garde. Les données ne seront pas communiquées à des tiers, sauf obligation légale. De même, vous êtes informé que vous pouvez exercer les droits d'accès, de rectification, de portabilité et de suppression de vos données ainsi que ceux de limitation et d'opposition à leur traitement via le service support à https://www.litmind.com/support ou par e-mail à support@litmind.com, et la réclamation via www.aepd.es.
 date_format = {d}/{m}/{yyyy}
+money_decimals = 2
 decimal_separator = ,
 thousands_separator = .
 money.EUR = {amount}€
@@ -162,11 +164,12 @@ note_2 = Gestiona la teva subscripció o desactiva les renovacions automàtiques
 paid.paypal = Pagat a través de PayPal el dia {date}, identificador de transacció PayPal: {transaction}
 small_print = Litmind Labs, S.L.U. és el Responsable del tractament de les dades personals proporcionades sota el vostre consentiment i us informa que aquestes dades seran tractades de conformitat amb el que disposa el Reglament (UE) 2016/679, de 27 d'abril (GDPR), i la Llei Orgànica 3/2018, de 5 de desembre (LOPDGDD), amb la finalitat de mantenir una relació comercial (en base a una relació contractual, obligació legal o interès legítim) i conservar-los durant no més temps del necessari per mantenir la fi del tractament o mentre hi hagi prescripcions legals que en dictaminin la custòdia. No es comunicaran les dades a tercers, tret d'obligació legal. Així mateix, se us informa que podeu exercir els drets d'accés, rectificació, portabilitat i supressió de les vostres dades i els de limitació i oposició al vostre tractament a través del servei de suport a https://www.litmind.com/support o via e-mail a support@litmind.com, i el de reclamació a través de www.aepd.es.
 date_format = {d}/{m}/{yyyy}
+money_decimals = 2
 decimal_separator = ,
 thousands_separator = .
 money.EUR = {amount}€
 money.USD = US${amount}
 ```
 
-Checked against Numbers' own reader of this format (`DesignTexts::parse`): four languages, 25
+Checked against Numbers' own reader of this format (`DesignTexts::parse`): four languages, 26
 texts each.
