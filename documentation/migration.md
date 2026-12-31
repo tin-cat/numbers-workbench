@@ -253,6 +253,13 @@ transcripts leave it. So it does not hold the customers:
 
 - **The build works on a pseudonymised copy**, made by a script the owner runs on a backup: every
   name, tax id, address, email and phone replaced, every figure, date, code and relation kept.
+  As built: `tools/pseudonymise_backup.py` in the Numbers repository rewrites the dump file itself,
+  with no database, so it runs wherever the backup is and only the copy travels. A value keeps its
+  shape (length, capitals, punctuation) and every one of its letters and digits is another; the
+  same value is the same value within one copy, also when typed two ways, and the key is made anew
+  for each copy and kept nowhere. It refuses a column it has no rule for and leaves out a table it
+  has no rules for. Rules exist for old Numbers' five tables; Litmind's are added when their
+  definition is at hand. Both imports give the same counts and sums on the copy as on the backup.
 - **Real data is loaded only for the rehearsals of the import**, into a schema that is dropped after
   each, and the report that comes out names rows, not people.
 - **The scanner's test set** is real documents sent to the reader knowingly. It lives outside every
