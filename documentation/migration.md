@@ -140,6 +140,31 @@ Rehearse on fresh backups until the report comes back clean, exceptions aside, t
   only code allowed to mention them, and it is thrown away. See [[naming#Misspellings not to inherit]].
 - **Expenses have no documents.** Old Numbers never kept them.
 
+### As built: providers and expenses
+
+Built and run on the backup of 2026-12-31 (`app:import:old-books <issuer>`): 101 suppliers became
+99 providers, 1,775 expenses were brought, none left out, and a second run brought nothing. Counts
+and sums of base, VAT, withholding and total match the old tables year by year, but for one cent:
+one base typed with three decimals (37.675) is 37.68 here.
+
+What the old books held and how it arrives, each listed by the old row's id when the import runs:
+
+- **2 suppliers shared a tax id with another**: one provider each. **5 have no tax id** and stay
+  without one, which only an imported provider may.
+- **128 expenses whose total is not base plus VAT minus withholding** (old Numbers never compared
+  them): brought with the figures as typed, the total kept apart. Nothing declared is rewritten.
+- **65 expenses whose VAT is no whole rate of their base** (several rates added up in one figure):
+  one line with the amounts as they were, at the rate they come to.
+- **51 expenses typed with more than two decimals**: rounded to the cent, half up.
+- **72 expenses with a deductible percentage of 0**: see decision 61.
+- **One supplier's 91 expenses share a one-character code**, and 7 smaller groups repeat a code:
+  all brought. **2 have no code** and get `-`; **1 code is longer than 80** and is cut, whole in
+  the notes.
+- **307 expenses in dollars or pounds** take the ECB's rate of their day (the most recent on or
+  before it), since old Numbers kept none.
+
+Still to build: balances and notes, then invoices.
+
 ## Rehearsal in production
 
 Before Numbers issues anything real, it issues everything in rehearsal.

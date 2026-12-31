@@ -842,6 +842,13 @@ layouts shown as miniatures.
 The interface is in English and Spanish. Each person chooses theirs; without a choice the browser's
 language is used when it is one of the two, English otherwise. See [[interface#Two languages]].
 
+## 61. An old expense deductible at 0 is imported as fully deductible (owner, 2026-12-31)
+
+Old Numbers took a deductible percentage of 0 for "nothing said": it then used the supplier's
+default, and without one deducted the whole expense, which is what was declared. The import keeps
+that: the expense's own percentage when above 0, else its supplier's default when above 0, else
+100. See [[migration#As built: providers and expenses]].
+
 ---
 
 ## Open
