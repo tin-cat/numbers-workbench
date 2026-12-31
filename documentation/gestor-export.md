@@ -100,6 +100,29 @@ real client names and tax ids, and personal data in git history is permanent. Th
 compared against the old system's real export **once, by hand, during migration rehearsal**. See
 [[review-2026-09-06#R9. The golden-file export test would put real customer data in git|the review, R9]].
 
+### As built
+
+The download is built (`app/src/Exports` in numbers-2): the exporter is `TwoSheetWorkbook`, code
+`workbook`, and it writes the file itself, without a spreadsheet library. Its output for a set of
+invented rows was compared part by part with what old Numbers' library (PhpSpreadsheet 1.18) writes
+for the same rows, and those parts are the test's fixtures. Three differences are deliberate:
+
+- An amount in pounds has a pound format. The old export left it unformatted.
+- A figure is written as the exact decimal it is, and the value kept beside a formula has
+  fourteen decimals, where the old library wrote what a float gave.
+- Dates are whole day numbers. They were in the old export too, because it ran in UTC.
+
+The export covers the whole of the issuer's accounts, with a blank row between months, as before.
+
+Sending by email is built as [[#Delivery]] says. The recipient is one address per issuer, with the
+language of the letter (English or Spanish), set on the exports page by whoever may change the
+issuer, after proving who they are again. Whoever holds `exports.run` sends to it, also after a
+fresh proof, and cannot choose another address. The worker makes the file at that moment and
+sends it; the page shows it under way and then lists it with the address and the file's hash. The
+letter's text names the issuer, the day and the file, and nothing else.
+
+A period's documents in one file are not built yet.
+
 ## Delivery
 
 Two ways out:

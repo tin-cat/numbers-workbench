@@ -1,7 +1,7 @@
 # The dashboard
 
 The home page once logged in. Panels of current figures, yearly trends, and period-over-period
-comparisons. Decided 2026-09-06, nothing implemented.
+comparisons. Decided 2026-09-06. What is built is under [[#As built]].
 
 ## Who sees it
 
@@ -67,6 +67,13 @@ is waiting, which expected expenses are missing, and anything on the health scre
 green. It names counts and codes, never a customer. It is also how an API key used by someone else
 would be noticed. See [[api-contract#Security]].
 
+As built in the first release: the health screen has the series, the documents, the queue, the
+stored files, the uploads and their virus check, the keys of applications, the human check and
+which installation this is. The digest goes to every active admin who has an email, for as many
+days as the schedule says, with what each issuer issued, refunded and cancelled, what applications
+were refused by code, and the checks that are not right. Expenses, the exchange rate's fetching,
+backups, the second copy, certificates and passkeys are not in either yet.
+
 ## Six ways to get this wrong
 
 These are the traps specific to this data, and all are easier to design out now than to notice
@@ -112,6 +119,30 @@ the totals.
 **Chart.js** (MIT). Tabler's own examples are built around ApexCharts, which Litmind's admin found
 is no longer MIT-licensed since its version 5 and replaced with Chart.js. Check both licences again
 when the code is written. See [[interface#Assets]].
+
+## As built
+
+The page is "Figures", the first tab of an issuer and where the issuer opens for whoever holds
+`statistics.read` covering it; the others open on the first section they do hold.
+
+- **Where it stands**: this month, this quarter and this year so far, invoiced and spent before
+  tax and the result, each above the same days of the year before. Then the VAT of the open
+  quarter: charged, deductible, owed.
+- **The year month by month**: a chart (Chart.js 4, MIT, as is the one package it needs) and
+  under it a table of the same figures, with the year before beside it.
+- **A page per quarter**: VAT charged, deductible and owed, withheld by customers and from
+  providers, invoiced, expenses, result and both counts, beside the year before; then what is
+  looked at before closing it: whether it is over, expenses without their document, documents
+  still being made, an export made since it ended, and whether it is closed.
+
+How the figures are made: everything in euros, each invoice and expense at the rate it carries;
+a refund lowers the month it is made in; a removed expense does not count; the result is invoiced
+less expenses, both before tax, with no deductible percentage applied to the expense itself; VAT
+owed is VAT charged less the deductible part of the VAT paid.
+
+Not built: the two operational panels (they are on the health screen), "every expected expense is
+there" in the checklist (expected expenses do not exist yet), a view of several years, and figures
+written the way each language writes them.
 
 ## Related
 

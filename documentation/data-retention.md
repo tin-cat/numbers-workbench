@@ -127,6 +127,53 @@ An expense's document names a provider, who is sometimes a person. Expenses and 
 kept for the same fiscal periods and deleted by the same job. Nothing else about them is decided
 yet.
 
+## As built
+
+The job exists and runs on the development machine. It is `app:retention:run`, meant for a daily
+schedule, under a database account of its own that can change nothing else.
+
+**What is decided by the owner and built as decided**
+
+- Numbers holds the clock; applications send the three signals, which are recorded and not obeyed.
+- The clock is Litmind's, anchored on the cancellation it is told about: a number of years after
+  the customer left, then to the end of that year, then to the day of the following year on which
+  that year is closed. With five years and the 30th of June, somebody who left on 20/7/2025 stops
+  being named on 30/6/2031.
+- Minimising drops email, phone and the processor's customer id. Anonymising drops name, tax id and
+  address as well, from every version of the customer's data, and removes the stored PDFs; the
+  document can be asked for again and comes out without the customer.
+- Every column that holds something of a customer says when it goes, and a test fails for one
+  that does not.
+
+**What is a setting, per issuer, with nothing set**
+
+Each issuer has its own policy, set on its settings page by whoever may change the issuer, with a
+fresh proof: the years, the day its year is closed, and optionally the days after which contact
+details go. **An issuer with no policy keeps everything**, so nothing is erased until somebody says
+how long. The two issuers close their year on different days (income tax on the 30th of June, the
+company's tax on the 25th of July), which is why the day is the issuer's and not the installation's.
+
+**Defaults taken while building, each the owner's or the adviser's to confirm**
+
+- *A customer who came back is kept*, and so is one who comes back on the very day they left. Asking
+  for erasure counts as leaving on that day, with the same clock: nothing goes sooner for having
+  asked, since the obligation to keep is the same.
+- *An invoice issued after its customer left* (a late charge, an import) counts from its own day.
+- *Contact details go a number of days after leaving*, if the issuer sets a number, and otherwise
+  stay until the name goes. The design said only "earliest clock"; no number is proposed here.
+- *What stays on an anonymised invoice*: country and province (what its tax was decided by), the
+  application's own reference for the customer (an id that means nothing once the application has
+  anonymised its side), and the processor's ids of that one payment and refund. The processor's
+  customer id goes at minimising, as decided.
+- *An invoice made by hand in the interface* has no application behind it, so nobody ever says its
+  customer left and it is kept for good. This is the open question the note above quotes from
+  Litmind's configuration, and anchoring on the invoice's own year would close it.
+- *Periods are not the maximum of several computed by Numbers*: the issuer's policy is one number
+  of years and one closing day, to be set from what the accountancy says.
+
+**Not built**: purging; the date in what a reader is told (the state is told); anything for
+expenses and their documents; backups.
+
 ## Related
 
 - [[architecture]]

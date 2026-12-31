@@ -73,6 +73,10 @@ Only the retention policy deletes a file: an anonymised invoice's PDF names the 
 when the record is anonymised. See [[data-retention]]. The bucket lock's age is therefore shorter
 than the earliest moment the law lets a file go, and it is set together with the retention periods.
 
+As built: the file's row is marked in the transaction that anonymises the invoice, and from then on
+nothing reads it; its bytes leave the bucket at the end of the same run, or of the next one if the
+bucket refuses. The row stays, with the mark. A file marked for over a day is on the health screen.
+
 ## The second copy
 
 An invoice PDF can be rendered again from the database. **An expense document cannot**: it is the
@@ -81,9 +85,20 @@ job copies new objects to a second bucket with a different provider, under crede
 add and cannot delete, and the restore drill in
 [[deployment#Backups]] restores files as well as rows.
 
+As built: the command `app:files:copy`, to be scheduled, sends a hundred files a run, the oldest
+first, and records each in `file_copies`. It copies expense documents and logos, not invoice PDFs.
+Each file is read and compared with its recorded size and hash before it is sent, so a damaged file
+is never copied over nothing: it is reported instead. A file still without its copy a day after it
+was stored shows on the health screen and raises the alert. A file removed by retention is not
+removed from the second bucket by the application, which cannot delete there: the second bucket
+needs a rule of its own for how long it keeps things (to decide with the retention periods).
+Bringing a file back from the second bucket is done by hand; no screen does it.
+
 ## To confirm
 
 - **Where the second copy goes.**
+- **Whether invoice PDFs are copied too.** Today they are not, since they can be drawn again.
+- **How long the second bucket keeps a file that retention removed from the first.**
 
 ## Related
 

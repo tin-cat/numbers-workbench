@@ -31,6 +31,12 @@ module it is.
 | On retention | When data is minimised, anonymised or purged | Constrain what may change | The chain's skeleton survives a purge |
 | On switching off | When someone disables it | Refuse, or state what follows | Whatever the regulation says about leaving the system |
 
+As built (the port, with a test module and no real one): the seven points are called by the core.
+**On retention** a module is asked before an invoice issued under it is minimised or anonymised; it
+does the same to its own records or refuses, and a refusal holds that invoice back and shows on the
+health screen. What a module adds to the document is lines of
+text so far; a code image such as the QR is added to the port with the module that needs it.
+
 A module keeps its data in its own tables, keyed to the invoice. The invoice has no column that
 belongs to a regulation.
 

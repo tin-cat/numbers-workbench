@@ -1,7 +1,7 @@
 # The web interface
 
-Decided 2026-09-06, with the sections that follow from the decisions of 2026-12-30. Nothing
-implemented.
+Decided 2026-09-06, with the sections that follow from the decisions of 2026-12-30. The pages exist
+as ordinary pages; the window does not yet.
 
 ## The choice
 
@@ -44,6 +44,12 @@ buttons, form elements. That is a solved problem and not worth solving again.
 panel built on it means either adding a component library on top or building the entire chrome by
 hand. For a back office where the goal is to look like every other back office, that is effort spent
 in the wrong place.
+
+As built in the first release: the pages use Tabler 1.8's compiled stylesheet, kept as a file of the
+repository, and Tabler's own classes in the templates; the only styles of Numbers' own are the
+three things Tabler has no class for. Tabler's script and Turbo are not loaded yet: no page uses a
+component that needs the first, and the second waits for the window, since a framed screen and
+Turbo's navigation have to be decided together.
 
 ## Why not EasyAdmin
 
@@ -201,6 +207,25 @@ for a project not yet built.
 
 Its API is not promised stable until both applications run on it: until then its version says so.
 
+### As built in Numbers
+
+Numbers runs on Tabbydock 0.1.0-beta.4, pinned to that exact version, with its Tabler skin. Every
+screen is a page in a tab. The menu has one section for each issuer the person reaches (figures,
+invoices, expenses, quarters, balances, exports, settings), one for the installation (providers,
+categories, users, health) and one for the person (account); signing out is at the foot. The
+search finds screens, and invoices, expenses and providers within the person's reach. Layouts are
+kept by the server for each person: the one last left, and up to fifty under a name. The shell
+speaks English and Spanish.
+
+When the menu, the language or what a person may do changes, the open shell takes it at that
+person's next page, with nothing loaded again; after a change of language the open pages are loaded
+again in it, but for those with unsaved work.
+
+When one tab changes what another shows, the other is loaded again by itself, or marked as out of
+date if it holds unsaved work.
+
+Not there yet: commands in the palette other than screens, and the issuer's colour in the shell.
+
 ### On a narrow screen
 
 No columns and no dragging: each area shows one tab, the rail becomes a menu, the bottom area opens
@@ -235,6 +260,23 @@ layouts the window saves, and none of those should hold a customer.
 Scanning an expense is done standing next to the paper, with the phone's camera. So the sign-in, the
 scanning screen and the form that confirms what was read work on a phone-sized screen. The rest of
 the back office only has to remain usable there. See [[expenses#Capturing]].
+
+## Two languages
+
+**Decided (owner, 2026-12-30): the whole application is in English and in Spanish, and each person
+chooses theirs.** The default is the browser's language when it is one of the two, and English when
+it is not.
+
+As built: the choice is on the account page and kept on the person's record, so it follows them to
+every browser; having chosen none, each browser's own language says. The letters Numbers sends a
+person are written in the language they chose, and in English to who chose none. Error pages are
+in both languages too. Spanish addresses the reader as "tú".
+
+Not translated: the sentence that comes with a refusal, which is the API's and is English for
+every caller, shown beside the refusal's own translated text; and the server's console.
+**Decided (owner, 2026-12-30): the refusal's sentence stays in English**, marked as English on the
+page, under its translated heading. Translating the 130 of them was offered and not taken. The invoice
+documents have languages of their own, set by each design, and are a separate matter.
 
 ## One thing to get right in the tables
 

@@ -837,6 +837,11 @@ For Tabbydock: everything by keyboard with proper accessibility, tabs that sleep
 own window that come back. **Rejected for it**: coloured drop zones (it stays visually quiet) and
 layouts shown as miniatures.
 
+## 60. The interface is in English and Spanish, and each person chooses (owner, 2026-12-30)
+
+The interface is in English and Spanish. Each person chooses theirs; without a choice the browser's
+language is used when it is one of the two, English otherwise. See [[interface#Two languages]].
+
 ---
 
 ## Open

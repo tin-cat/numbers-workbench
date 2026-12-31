@@ -83,6 +83,12 @@ published it.
 **CONFIRM** which rate applies: the usual answer is the reference rate published by the Banco de
 España or the ECB for the day of the sale, but Victor should say.
 
+As built, until Victor says otherwise: the **ECB's euro foreign exchange reference rates** (the
+Banco de España publishes the same figures). The bank says what one euro bought; Numbers keeps that
+figure as published and, beside it, one divided by it to ten decimals, which is the rate written on
+the invoice with the source "ECB, inverted". The source sits behind a port, so another publisher is
+another adapter and nothing else.
+
 ### Which rate
 
 **The most recent rate published on or before the day** (owner, 2026-12-30). No rate is published at

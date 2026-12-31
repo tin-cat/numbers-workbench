@@ -173,6 +173,24 @@ secrets, or at minimum confirm etcd is encrypted at rest.
 - **Alerts that a person sees**: a job older than an hour, any refusal a caller cannot fix by
   itself, a file that does not match its hash, a backup that did not run.
 
+As built in the first release: the application has `/metrics` (asked with a token of its own,
+`METRICS_TOKEN`, at least 32 characters; without one the address does not exist), and four commands
+for the cluster to schedule: `app:health:check` (the alert: it fails and logs to Sentry every check
+that is not right), `app:files:verify`, `app:uploads:sweep` and `app:digest:send --days=N`. Two more
+came with the second phase: `app:files:copy` (the files' second copy, every hour or so; it needs the
+second bucket's address and a key that can add and cannot delete, in `FILES_COPY_S3_ENDPOINT`,
+`_REGION`, `_BUCKET`, `_KEY` and `_SECRET`) and `app:retention:run` (daily; it connects with the
+retention account, `DATABASE_RETENTION_URL`). Another,
+`app:rates:fetch`, keeps the exchange rates: scheduled on working days after 16:15 CET, when the
+European Central Bank has published the day's, and once more in the evening in case the first run
+failed; it needs to reach `www.ecb.europa.eu` and nothing else. Reading invoices out of their
+documents needs a key of the Claude API in the secret `ANTHROPIC_API_KEY`, and the worker must
+reach `api.anthropic.com`; without the key the feature is not offered and nothing is sent. Sentry
+receives nothing until `SENTRY_DSN` is set. Still to come with the deployment itself: the checks of
+the backup and of certificates (the second copy has its check: a file a day without one), and an alert on refusals a caller
+cannot fix (they are counted by code and shown, on the screen, in the metrics and in the digest,
+but none raises an alert by itself yet).
+
 ## What is deliberately not needed
 
 Worth recording, so nobody adds it later out of habit. At fifteen invoices a day, with a peak of

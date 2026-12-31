@@ -39,6 +39,13 @@ is edited, deleted or added until someone holding `periods.close` reopens it, an
 the audit log. A period is an issuer's quarter. Invoices issued through the API are immutable
 anyway and are not affected.
 
+As built: an expense belongs to the quarter of its invoice date. A quarter can be closed only once
+it has ended, and closing or reopening asks the person to prove who they are again. In a closed
+quarter an expense is not entered, changed, moved in or out, removed, or given a document. An
+invoice made by hand takes its date when it is issued and never changes afterwards, so closing
+adds nothing to invoices. A provider's invoice that arrives after its quarter was closed is entered
+by reopening the quarter (still to confirm with the owner: reopen, or enter in the current quarter).
+
 ## Categories
 
 A short list of what money is spent on (hosting, software, professional services, travel...), kept
@@ -73,6 +80,13 @@ merge tool stays for the 109 that are imported.
 - Photographs, or several files, are assembled in order into one multi-page PDF.
 
 It is stored as described in [[file-storage]], and it is what `expenses.read` lets someone open.
+
+As built: a document is one PDF, or up to 20 photographs (JPEG, PNG) that become its pages. **A
+PDF is not joined to other files**: joining would mean reading and rewriting it, which breaks a
+signature, and no maintained open source PHP library reads every PDF. Several PDFs for one
+expense are to be decided when the need shows. HEIC arrives with the scanner. What is sent
+replaces the expense's document only once it has passed the virus check and been stored; until
+then, and if it fails, the expense keeps the one it had.
 
 That also means the file Victor asks for with every expense can come from Numbers, named the way
 Victor asks for it (`<year>-<month>-<day>-<provider>.pdf`, with a number when a provider has several
@@ -184,6 +198,29 @@ filled was wrong (the one that must be near zero), and how often it left blank a
 filled. The checks and the choice of model are tuned on those numbers. The invoices in that set are
 real documents and never enter a repository.
 
+### As built
+
+Built as described, with these differences and choices, each to confirm:
+
+- Each PDF sent is one invoice, and the photographs sent together are the pages of one. HEIC is
+  not taken. Photographing from the page and ordering pages on it are not built.
+- The document is handed over as a download beside the form, not shown inside the page.
+- The reader is Claude Opus 5.6 at its default effort, asked twice. Anthropic keeps what it is sent
+  for thirty days, and the page says so. A refusal ends the scan as not read: no second model is
+  asked.
+- The rates taken as VAT rates are 0, 4, 5, 10 and 21. A VAT figure may differ from base times rate
+  by two cents. An invoice dated more than five years ago is not trusted. At most a hundred scans
+  of an issuer wait at once.
+- Tax ids are checked by their checksum for Spain, Portugal, France, Germany, Italy, Belgium,
+  Luxembourg, the Netherlands, Ireland and the United Kingdom. Another country's is left empty.
+- A scan belongs to the issuer it was sent under. An invoice addressed to another tax id is said
+  with a warning.
+- A scan whose reading failed after its document was stored is entered by hand, with the document.
+- The measurement on past invoices has not been run: it needs a key and real documents, which
+  never enter a repository. `app:scans:measure` says, from the scans people entered, how often
+  each field was right.
+- The bytes of a discarded scan's stored document are not removed yet.
+
 ## Financial balances and annotations
 
 Old Numbers keeps a manual record of account balances over time (Stripe, PayPal, two banks, cash)
@@ -194,6 +231,15 @@ belongs to an issuer.
 each for the balance of the issuer's account with a key that can only read, and records it with its
 date. Banks and cash stay typed. That key is the only thing of a payment processor Numbers holds, it
 cannot move money, and it is one more secret in [[deployment#Secrets]]. After the cutover.
+
+As built: an issuer has accounts, each with a name, a kind (bank, payment processor, investments,
+cash, other) and one currency that never changes. A person says what the accounts held on a day,
+several at once; an account holds one balance a day and saying the day again replaces it. A
+balance typed for the wrong day is taken back. A closed account keeps its history and gets no new
+balance. Notes are of a day or a stretch of days, per issuer, added and removed, not edited. Both
+are seen with `balances.read` and changed with `balances.write` (the notes have no permission of
+their own: still to confirm with the owner). Old Numbers' note `type` is not carried over until the
+import shows what it meant.
 
 ## Related
 
