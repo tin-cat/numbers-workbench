@@ -403,8 +403,15 @@ with `app:database:declare rehearsal` (or `production`) when the database is mad
 application can only read; said once, it is not said otherwise. The second is the signed header
 `Numbers-Shadow: 1`. The refusal is `403 not_meant_for_here`, for a mismatch and for a database that
 says nothing. A person working in a rehearsal sees "Rehearsal" beside the name on every screen, and
-the health screen says which the database is. What remains to be built is on the sender's side
-(Litmind's shadow sending) and the comparison of the pairs, which needs it.
+the health screen says which the database is. Litmind sends the shadows and compares the pairs
+([[litmind-integration#As built: steps 2 to 5]]).
+
+The import runs there as one Job, with the steps and the order of the development machine's
+rehearsal. It reads two schemas of Numbers' own server that the owner loads from fresh backups, cut
+down first to the tables and columns the imports read, and drops when the report is read. An
+account that reads those two schemas and nothing else is the only one that sees them, and they are
+in no backup of Numbers: the nightly dump does not name them and the binary log leaves them out.
+The same Job runs again at the cutover.
 
 Loading the import first does two things: it rehearses the import on the real machines, and it lets
 the refund of an old sale find the invoice it corrects.
