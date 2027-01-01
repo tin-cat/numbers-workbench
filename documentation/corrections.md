@@ -95,8 +95,11 @@ Refund **first**, record **second**. The two failure modes are not symmetrical:
 - Correction issued, refund fails: a permanent document asserting a refund that never happened,
   correctable only by yet another document.
 
-So the correction is requested **keyed on the processor's refund id**, exactly as an invoice is
-keyed on its payment.
+So the correction is requested **keyed on what the processor says of that refund**, exactly as an
+invoice is keyed on its payment. Where the notification names the refund, that is its id. Stripe's
+names the payment and what it has given back of it in all, and not always one refund, so Litmind's
+key is the payment with that figure (see [[litmind-integration#Refunds]]): one refund delivered twice
+is one correction, and two refunds are two.
 
 ## The trigger is the processor's notification, not the button
 
@@ -130,7 +133,7 @@ divergence. See [[litmind-integration#Requesting an invoice]].
 1. An operator, or an automatic path, decides on a partial refund of an invoice, amount `A`.
 2. Litmind refunds `A` through Stripe and applies its own consequences.
 3. Stripe's notification arrives carrying the refund's id.
-4. Litmind writes a correction request: the invoice, the amount, the reason, the refund id as key.
+4. Litmind writes a correction request: the invoice, the amount, the reason, keyed as said above.
 5. Numbers issues the correction for `A`, renders and stores its PDF, and returns it.
 
 ## Under Verifactu

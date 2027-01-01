@@ -108,7 +108,9 @@ Litmind moves the money; Numbers records it. See [[corrections]].
 - The trigger stays where it is, on Stripe's `charge.refunded` (`stripe.class.php:2119`), so a
   refund made in the Stripe dashboard is recorded like one made from the admin.
 - Stripe reports the total refunded so far. Litmind sends **this refund's own amount**, keyed on the
-  refund's id.
+  payment and on what Stripe had given back in all once this refund was made: the event always says
+  that figure and does not always name one refund, and it tells a second refund from the first one
+  delivered twice. The refund's id travels as a reference when the event carries it.
 - The admin's "refund by hand" (`InvoicesAdmin.php:259`), where the money goes back outside Stripe,
   requests the correction itself.
 - The payment and refund log lines that `create()` writes today for a negative total are written by
@@ -251,6 +253,44 @@ there ("Asking for an invoice").
   of what differs and changes nothing. A refund of a membership made in Stripe has no local record but its
   annulment, so it is not held against anything until Numbers is the issuer.
 - Still to build in this step: nothing. Not deployed.
+
+## As built: steps 2 to 5
+
+In `litmind-web`'s working tree, not deployed. Its note is `app/src/Invoices/CLAUDE.md` there
+("Numbers v2"), and what the owner runs at each step, with its check, is `doc/numbers-cutover.md` there.
+
+- **Who issues is one setting with four values**: `local`, `shadow`, `held`, `numbers`. `held` is the
+  cutover's "stop Litmind's worker": Litmind's worker does much more than invoices, so it keeps
+  running and issuing is what stops. Requests wait untouched and drain in the mode that comes next.
+- **The client** signs every request as the contract says and treats each answer by its class: done,
+  not ready yet, temporary (retried on the request's own schedule), refused by a rule (left to a
+  person at once, with Numbers' sentence), not found.
+- **Shadow.** The payload is built beside the local invoice, at the same moment, and sent after it,
+  outside the issuing lock. A daily job reads each twin and records which figures differ, by name.
+  Litmind sends a shadow only when it is told its Numbers is a rehearsal, and signs it as one, so
+  neither side alone can turn a shadow into a real invoice.
+- **Refunds.** Once Numbers issues, each refund is a request of its own, and a refund of a payment
+  whose sale was imported finds its invoice in Numbers by the payment's reference. A refund by hand
+  is recorded from the admin's page of the member's invoices, once per form.
+- **Tax.** In `numbers` the invoicing data form asks for a quote and shows Numbers' rates; with no
+  answer in three seconds it says so and keeps what the member had elected.
+- **Reads are a second setting**, on at the cutover and never against a rehearsal: the member's list
+  and PDF, the email's attachment, the admin's page of a member's invoices (with the refund by hand
+  and the correction of customer data), the data package, the count on the member's page. The admin's
+  grids of all invoices still read the local tables and go with the removal.
+- **Customer signals** are an outbox: the day a member cancelled, came back or asked to be erased is
+  written where it happens and sent by the sweep, only to a real Numbers. A one-off records the
+  cancellations from before the cutover.
+- **The record of sales.** A one-off gives every invoice issued before requests existed its row, so
+  that the `revenue` view, "has paid", the count and the personal data probe read one table. The
+  view's new definition is a migration applied at the cutover, after that one-off.
+- **The reconciliation**, once Numbers issues, also asks Numbers for each issued request's invoice
+  and holds its total and currency against what was asked.
+- **Still the owner's to decide**: what becomes of the provider's ids kept on a request (Stripe's
+  invoice, charge and refund ids) when Numbers anonymises the invoice; the record of sales has no
+  retention step of its own.
+- Not built: the removal (step 6), which waits a month after the cutover; its list is at the end of
+  `doc/numbers-cutover.md`.
 
 ## Related
 
