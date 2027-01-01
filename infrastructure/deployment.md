@@ -192,6 +192,48 @@ the backup and of certificates (the second copy has its check: a file a day with
 cannot fix (they are counted by code and shown, on the screen, in the metrics and in the digest,
 but none raises an alert by itself yet).
 
+## As built: what the repository holds for the cluster
+
+Written and proved on the development machine (2026-12-31); nothing of it has been applied
+anywhere. It is all in the code repository's `deploy/` and `docker/`, and `deploy/CLAUDE.md` there
+says how it holds together.
+
+- **One image for the application**, `ghcr.io/tin-cat/numbers`: the web door, the API door, the
+  worker and every scheduled command. It holds no setting and no secret, runs as a user that is not
+  root with no capability, and writes nowhere but `/tmp`. Run that way against the development
+  database, it serves both doors, runs the worker and the commands, and stops on a missing setting.
+- **Two doors as two Deployments** of that image, two replicas each, told apart by one setting. The
+  API's Service has no public address and no way in from outside the cluster yet: that is the
+  question still open under [[#The two doors]].
+- **Probes** on a second port that no Service names: alive (the server) and ready (the application:
+  its database answers), so a process that cannot serve replaces none that can.
+- **The database**: MariaDB 12.3.4, a StatefulSet that changes only by hand, binary log on, the
+  accounts of [[#The database's accounts]] plus one for backups that reads everything and changes
+  nothing. Both databases, the rehearsal's and production's, are in it; which one the installation
+  runs on is in its secrets.
+- **Backups, as [[#Backups]] asks**: a full dump every night and the binary log every five minutes,
+  each encrypted with `age` to the owner's public key before it leaves. **The restore to a moment was
+  drilled** on the development machine with the last rehearsal's data (58,885 invoices): 2 seconds
+  for a full backup, 12 seconds to restore to a chosen moment, the restored invoices, expenses and
+  audit trail equal to the source's row for row, a change made after the moment not there, and one
+  made after the full backup and before the moment there. `task backup:drill` repeats it. The drill
+  with the real bucket and the real key is the first install's last step.
+- **The scanner** runs as its own user, not through its image's start-up script, which wants root.
+- **Network policies** for everything, refusing by default. Two limits are written in them: the
+  cluster did not enforce policies when they were written, and a policy names ports, not services,
+  so "the bucket, the mail sender, Sentry and nothing else" cannot be said in one.
+- **Secrets by hand**, from a file that never leaves the owner's machine, through commands that are
+  printed for the owner to read and that put no value on a command line.
+- **Runbooks**: first install, deploy, restore, the rehearsal in production and the cutover,
+  secrets, the database.
+
+What the first install still needs decided is listed at the top of `deploy/runbooks/first-install.md`:
+the web interface's address, how the site's servers reach the API (and TLS on that way), the four
+buckets, the backups' key pair, the mail sender, the human check's keys, the cluster's ingress and
+storage classes, and whether its secrets and volumes are encrypted at rest. Still to build: the alert
+for a backup that did not run (the cluster's own alerting on a failed Job is the natural place), and
+for the rehearsal in production the Job that runs the imports there.
+
 ## What is deliberately not needed
 
 Worth recording, so nobody adds it later out of habit. At fifteen invoices a day, with a peak of

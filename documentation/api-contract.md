@@ -252,6 +252,16 @@ carry personal data, and that network is shared with other machines.
 Numbers runs on says whether it is a rehearsal's or production's, and Numbers refuses a request whose
 mark does not match. See [[migration#Rehearsal in production]].
 
+As built: the mark is the header `Numbers-Shadow: 1`, and it is part of what is signed, so it can be
+neither taken off nor put on along the way; a request that is not a shadow carries no such header.
+The database says what it is in one row that only the schema's owner writes, once
+(`app:database:declare production|rehearsal`). A request that proved its sender and was meant for the
+other kind of database is answered `403` with the code `not_meant_for_here`, and so is every request
+while the database says nothing; each is counted among the refusals the health screen and the digest
+show, because it means a setting is wrong on one side. A stranger is answered `401` as always and learns nothing of it.
+The development and test databases say they are rehearsals', so an application under development
+sends the mark.
+
 **Limited.** Each API user has a rate limit on writes and a looser one on reads, answered with
 `429`. Failed signatures are limited per source address.
 

@@ -398,6 +398,14 @@ request whose mark does not match its database: a wrong setting on either side s
 nothing. The rehearsal bucket has **no lock**, so it can be dropped. And the comparison report names
 invoices by id and field, never by what a customer's name or tax id is.
 
+As built in Numbers: the first guard is `database_kind`, one row that the schema's owner writes once
+with `app:database:declare rehearsal` (or `production`) when the database is made, and that the
+application can only read; said once, it is not said otherwise. The second is the signed header
+`Numbers-Shadow: 1`. The refusal is `403 not_meant_for_here`, for a mismatch and for a database that
+says nothing. A person working in a rehearsal sees "Rehearsal" beside the name on every screen, and
+the health screen says which the database is. What remains to be built is on the sender's side
+(Litmind's shadow sending) and the comparison of the pairs, which needs it.
+
 Loading the import first does two things: it rehearses the import on the real machines, and it lets
 the refund of an old sale find the invoice it corrects.
 
