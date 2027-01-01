@@ -188,7 +188,7 @@ failed; it needs to reach `www.ecb.europa.eu` and nothing else. Reading invoices
 documents needs a key of the Claude API in the secret `ANTHROPIC_API_KEY`, and the worker must
 reach `api.anthropic.com`; without the key the feature is not offered and nothing is sent. Sentry
 receives nothing until `SENTRY_DSN` is set. Still to come with the deployment itself: the checks of
-the backup and of certificates (the second copy has its check: a file a day without one), and an alert on refusals a caller
+certificates (the backups have their check: a night without a full one, or twenty minutes without a shipment of the binary log; the second copy has its own: a file a day without one), and an alert on refusals a caller
 cannot fix (they are counted by code and shown, on the screen, in the metrics and in the digest,
 but none raises an alert by itself yet).
 
@@ -230,9 +230,9 @@ says how it holds together.
 What the first install still needs decided is listed at the top of `deploy/runbooks/first-install.md`:
 the web interface's address, how the site's servers reach the API (and TLS on that way), the four
 buckets, the backups' key pair, the mail sender, the human check's keys, the cluster's ingress and
-storage classes, and whether its secrets and volumes are encrypted at rest. Still to build: the alert
-for a backup that did not run (the cluster's own alerting on a failed Job is the natural place), and
-for the rehearsal in production the Job that runs the imports there.
+storage classes, and whether its secrets and volumes are encrypted at rest. A backup that did not run is said by the health check: each backup writes when it last ran to a
+small database of the server's own (`numbers_watch`), which is in no backup and not in the binary
+log. Still to build: for the rehearsal in production, the Job that runs the imports there.
 
 ## What is deliberately not needed
 

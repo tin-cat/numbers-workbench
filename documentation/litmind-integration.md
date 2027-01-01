@@ -223,6 +223,35 @@ Each step is deployable on its own, and production Litmind keeps issuing locally
 6. **Removal.** The invoice tables and classes, the old Numbers client, the admin grids, the tax
    columns, and Litmind's notes about all of them.
 
+## As built: step 1
+
+In `litmind-web`'s working tree since 2027-01-01, not deployed. Its note is `app/src/Invoices/CLAUDE.md`
+there ("Asking for an invoice").
+
+- Every caller asks through `Invoices\Services\InvoiceRequests::request()`; the table is
+  `invoice_requests`, one row per payment by its key. The worker and a sweep every minute issue through
+  the local `create()`, one at a time, and `create()` marks the request issued in the transaction that
+  stores the invoice.
+- **None of the callers runs inside a transaction of its payment**, so the request is not in one
+  either: it is written where `create()` was called, which is after the payment's own writes. What
+  closes that gap is the reconciliation job.
+- A refund asks and issues in the same call, because the admin and the next refund read the
+  annulment at once. It is keyed on the invoice it annuls, so still one refund per invoice, as today:
+  each refund its own correction comes with the client (step 2) and the cutover.
+- Issuing one at a time also ends the duplicate numbers among requests; the number is still read
+  without a lock of its own.
+- The test tool that issued a real invoice (`service_tools`) is removed: nothing calls `create()` but the worker.
+- **The admin's list** of the requests (`?a=invoiceRequests`, read only, for whoever may see the invoices) opens on
+  those left to a person, each with "Try again", which puts the request back in line for the worker. What a request
+  carries of the customer is never shown there.
+- **The reconciliation** runs daily from the local tables, over the last seven days and never before the first
+  request: each Stripe membership payment, Stripe purchase and PayPal payment has a request for the amount charged;
+  no request is left to a person or waiting for over an hour; each issued request has its invoice, for its total;
+  no invoice exists without a request; each refunded Stripe purchase has its annulment. It tells the admins the ids
+  of what differs and changes nothing. A refund of a membership made in Stripe has no local record but its
+  annulment, so it is not held against anything until Numbers is the issuer.
+- Still to build in this step: nothing. Not deployed.
+
 ## Related
 
 - [[api-contract]]
